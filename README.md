@@ -9,4 +9,4 @@ A static site with no build step. Open `index.html` through any local web server
 - `geometry.js`: 3D yarn and needle shapes
 - `icon.jpg`: site icon
 
-Netlify publishes the `main` branch. After a push, click **Retry** on the new version in Netlify to put it live.
+Netlify publishes the `main` branch. A push there updates the live site.

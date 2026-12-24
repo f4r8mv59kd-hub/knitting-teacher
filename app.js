@@ -144,7 +144,7 @@ function panel() {
   $('steps').innerHTML = L.steps.map((s, i) => `<li ${i === step && !finished ? 'aria-current="step"' : ''}><button class="word" id="step${i}">${s[0]}<i></i></button></li>`).join('');
   L.steps.forEach((s, i) => $('step' + i).onclick = () => { finishReset(); step = i; u = 0; playing = false; enter(); });
   $('say').textContent = word(finished ? L.done : L.steps[step][1]); $('tip').textContent = finished ? '' : word(L.steps[step][2]);
-  const c = (lesson === 'off' ? k - 1 : k) + (finished ? 1 : 0); $('count').textContent = `${c} ${word(L.unit)}`;
+  const c = (lesson === 'off' ? k - 1 : k) + (finished ? 1 : 0); $('count').textContent = `${c} ${word(c === 1 ? L.unit.replace(/^(stitch|loop)(es|s)/, '$1') : L.unit)}`;
   $('more').firstElementChild.textContent = L.more[0]; $('more').lastElementChild.innerHTML = `<p>${word(L.more[1])}</p>`;
   bars(); button();
 }
