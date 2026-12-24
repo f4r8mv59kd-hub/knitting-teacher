@@ -64,7 +64,10 @@ details{border-top:2px solid var(--line);padding-top:10px}summary{min-height:34p
 .pats{display:flex;flex-wrap:wrap;gap:6px}.pats .btn{padding:0 14px}.pats .btn[aria-pressed=true]{background:var(--on);color:#2f1034}
 #swatch h2{font-size:34px}#swatch{display:grid;gap:14px}#about{margin:0}
 [hidden]{display:none!important}
-#menu{position:fixed;top:12px;right:16px;z-index:3;min-height:44px;padding:0 16px;border-radius:22px;font-weight:700;background:var(--panel);color:var(--on);box-shadow:inset 0 0 0 2px var(--line)}
+#top{position:fixed;top:12px;right:16px;z-index:3;display:flex;gap:8px}
+#top button{min-height:44px;padding:0 16px;border-radius:22px;font-weight:700;background:var(--panel);color:var(--on);box-shadow:inset 0 0 0 2px var(--line)}
+#top #music{width:44px;padding:0;display:grid;place-items:center}#music svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#music[aria-pressed=true] .off,#music[aria-pressed=false] .on{display:none}
 body.bare{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 body.bare aside,body.bare nav{display:none}
 .btn svg{width:.95em;height:.95em;fill:currentColor;vertical-align:-.1em;margin-right:.5em;overflow:visible}
@@ -82,8 +85,9 @@ body.bare #play2{display:block}
  #intro{display:none}#tip{margin:4px 0 0}#say{margin:0}
  #play2{right:50%;transform:translateX(50%);bottom:58px;min-width:170px}
  #views{left:6px;bottom:4px}#views button{padding:0 7px}
- #menu{top:3px;right:10px;min-height:36px;padding:0 14px;font-size:15px}
+ #top{top:3px;right:10px;gap:6px}#top button{min-height:36px;padding:0 14px;font-size:15px}#top #music{width:40px}
 }
+@media(max-width:350px){h1{font-size:17px}nav button{padding:0 6px;font-size:14px}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 12px}}
 /* a phone on its side: lesson beside the needles, with the buttons always in reach */
 @media(orientation:landscape) and (max-height:520px){
  body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(250px,38vw,330px)}
@@ -91,7 +95,7 @@ body.bare #play2{display:block}
  nav{margin:0;flex-wrap:nowrap}nav button{padding:0 9px;font-size:15px;white-space:nowrap}
  #views{left:4px;bottom:0;flex-wrap:nowrap}#views button{padding:0 7px;font-size:14px;white-space:nowrap}
  aside{padding:52px 14px 0;gap:8px}
- #menu{top:4px;right:8px;min-height:40px;padding:0 14px;font-size:15px}
+ #top{top:4px;right:8px}#top button{min-height:40px;padding:0 14px;font-size:15px}
  #intro{display:none}
  #steps{display:flex;flex:none;justify-content:space-between;gap:8px}#steps li{flex:none}
  .word,li[aria-current] .word{font-size:20px;padding:4px 0 11px}
@@ -107,7 +111,7 @@ body.bare #play2{display:block}
 }
 </style></head><body>
 <header><h1>Knitting teacher</h1><nav id="nav" aria-label="Lessons"></nav></header>
-<button id="menu" aria-expanded="true" aria-controls="panel">Hide menu</button>
+<div id="top"><button id="music" aria-pressed="false" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="menu" aria-expanded="true" aria-controls="panel">Hide menu</button></div>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D view of the needles and yarn. Left and right arrow keys move through the stitch, space plays it."></canvas><div id="tags"></div><div id="wait">Winding the yarn…</div><div id="views"></div><button class="btn main" id="play2"></button><div id="insta" hidden><p>Want it bigger? Tap <b>⋯</b> and open this in your browser, then turn your phone sideways.</p><button aria-label="Close this tip">×</button></div></div>
 <aside id="panel">
  <section id="lesson" style="display:contents">

@@ -202,6 +202,25 @@ canvas.onpointerup = canvas.onpointercancel = e => { touches.delete(e.pointerId)
   if (lesson === 'fabric' && d && d.moved < 6 && e.type === 'pointerup') { const b = canvas.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); const inv = fabric.matrixWorld.clone().invert(), ray = rc.ray.clone().applyMatrix4(inv), t = -ray.origin.z / ray.direction.z, x = ray.origin.x + ray.direction.x * t, y = ray.origin.y + ray.direction.y * t, c = Math.round(3.5 - x), r = Math.round(y / Knit.ROW + 3.5); if (c >= 0 && c < 8 && r >= 0 && r < 8) flipCell(r, c); } };
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.45, Math.min(1.6, zoom * Math.exp(e.deltaY * .001))); dirty = true; }, { passive: false });
 
+/* ---------- music ---------- */
+// browsers only allow sound after a tap, so it starts on the first one unless it was turned off before.
+// the file has half a second of overlap at each end, so the loop points never land on the encoder's padding
+let sound = null, vol = null, musicOn = false;
+async function music(on) {
+  musicOn = on; $('music').setAttribute('aria-pressed', on);
+  if (!on) { if (sound) { vol.gain.setTargetAtTime(0, sound.currentTime, .08); setTimeout(() => { if (!musicOn) sound.suspend(); }, 400); } return; }
+  try {
+    if (!sound) { sound = new AudioContext(); vol = sound.createGain(); vol.gain.value = 0; vol.connect(sound.destination); sound.resume();
+      const src = sound.createBufferSource(); src.buffer = await sound.decodeAudioData(await (await fetch('music.m4a')).arrayBuffer()); src.loop = true; src.loopStart = .5; src.loopEnd = 60.5; src.connect(vol); src.start(0, .5); }
+    else sound.resume();
+    if (musicOn) vol.gain.setTargetAtTime(.3, sound.currentTime, .5);
+  } catch { sound = null; musicOn = false; $('music').setAttribute('aria-pressed', false); }
+}
+$('music').onclick = () => { store.set('music', !musicOn); music(!musicOn); };
+const firstTap = e => { if (e.target.closest?.('#music')) return; for (const t of ['pointerup', 'click', 'keydown']) removeEventListener(t, firstTap); if (!musicOn && store.get('music', true)) music(true); };
+for (const t of ['pointerup', 'click', 'keydown']) addEventListener(t, firstTap);
+document.addEventListener('visibilitychange', () => { if (sound && musicOn) document.hidden ? sound.suspend() : sound.resume(); });
+
 /* ---------- run ---------- */
 // Instagram's own browser stays upright, so point people to one that turns
 if (/Instagram/.test(navigator.userAgent) && !store.get('instaTip', false)) { $('insta').hidden = false; $('insta').lastElementChild.onclick = () => { $('insta').hidden = true; store.set('instaTip', true); }; }

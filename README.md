@@ -8,5 +8,6 @@ A static site with no build step. Open `index.html` through any local web server
 - `app.js`: lessons and controls
 - `geometry.js`: 3D yarn and needle shapes
 - `icon.jpg`: site icon
+- `music.m4a`: original background track, loops from 0.5 s to 60.5 s
 
 Netlify publishes the `main` branch. A push there updates the live site.
