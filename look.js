@@ -142,7 +142,7 @@ class Yarn {
     this.n = n; this.m.geometry.setDrawRange(0, (n - 1) * this.per); this.h.geometry.instanceCount = Math.floor((n - 3) * this.each); this.u.uCount.value = n; this.forget();
   }
   forget() { this.rest = null; this.held = {}; }
-  // P: places along the strand. mark: [from, to] of the stitch being worked, to show in markColor.
+  // P: places along the strand. mark: [from, to] of the stitch being worked, or a list of those, to show in markColor.
   // joins, loose: see assemble in geometry.js
   draw(P, color, mark, markColor, r = rY, joins = [], loose = null) {
     const n = P.length / 3; this.size(n); this.P = P; this.still = false; const D = this.data; this.mat.color.copy(color); this.hairMat.color.copy(color); this.u.uPick.value.copy(markColor); this.u.uThick.value = r;
@@ -166,10 +166,11 @@ class Yarn {
     stops.forEach(([j, to], q) => { const from = q ? stops[q - 1][0] : loose && !joins.length ? loose[0] : to, l = lean(j), quarter = turn / 4;
       const h = held[q] || (held[q] = { ply: Math.round((l + fix) / quarter), by: 0 }); let by = h.ply * quarter - l - fix; by += turn * Math.round((h.by - by) / turn); if (Math.abs(by) > 1.6 * Math.PI) by -= turn * Math.round(by / turn); h.by = by;
       for (let i = from; i < to; i++) W[i] = fix + by * (i - from) / (to - from); fix += by; const stop = q + 1 < stops.length ? to + 1 : n; for (let i = to; i < stop; i++) W[i] = fix; if (!q && from === to) for (let i = 0; i < to; i++) W[i] = fix; });
+    const marks = !mark ? [] : mark[0].length ? mark : [mark];
     for (let i = 0; i < n; i++) { const o = i * 12, j = i * 3, a = W[i];
       D[o] = P[j]; D[o + 1] = P[j + 1]; D[o + 2] = P[j + 2]; D[o + 3] = L[i];
       let x = F[j], y = F[j + 1], z = F[j + 2]; if (a) { const e = Math.max(i - 1, 0) * 3, f = Math.min(i + 1, last) * 3; let ux = P[f] - P[e], uy = P[f + 1] - P[e + 1], uz = P[f + 2] - P[e + 2]; const l = Math.hypot(ux, uy, uz) || 1; ux /= l; uy /= l; uz /= l; const c = Math.cos(a), s = Math.sin(a), bx = uy * z - uz * y, by = uz * x - ux * z, bz = ux * y - uy * x; x = x * c + bx * s; y = y * c + by * s; z = z * c + bz * s; }
-      D[o + 4] = x; D[o + 5] = y; D[o + 6] = z; D[o + 7] = mark ? Math.max(0, Math.min(1, Math.min(i - mark[0], mark[1] - i) / 5)) : 0; }
+      D[o + 4] = x; D[o + 5] = y; D[o + 6] = z; let lit = 0; for (const [from, to] of marks) lit = Math.max(lit, Math.min(1, Math.min(i - from, to - i) / 5)); D[o + 7] = lit; }
     this.u.uRope.value.needsUpdate = true;
   }
 }
@@ -202,6 +203,22 @@ class Needle {
     this.o = new THREE.Group(); const a = new THREE.Mesh(needleGeo, woodMat({ uGrip: { value: this.tex }, uTurn: { value: turn } })), b = new THREE.Mesh(capGeo, lacquer), c = new THREE.Mesh(collarGeo, brass); b.position.y = c.position.y = -NEEDLE;
     for (const m of [a, b, c]) m.castShadow = m.receiveShadow = true; this.o.add(a, b, c); parent.add(this.o); }
   put(n) { this.n = n; this.o.visible = !!n; if (n) { this.o.position.set(...n.T); this.o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...n.D)); } }
+}
+
+/* ---------- a crochet hook: brass, with a walnut handle ---------- */
+class Hook {
+  constructor(parent) {
+    this.o = new THREE.Group(); const bend = new THREE.CatmullRomCurve3([[0, -2.6, 0], [0, -1.2, 0], [0, -.3, 0], [0, -.13, .002], [0, -.045, .025], [0, -.01, .075], [0, -.03, .125], [0, -.062, .15]].map(p => new THREE.Vector3(...p)), false, 'centripetal');
+    // a tube along the bend, thinner behind the hook and rounded at its point
+    const S = 24, M = 90, pts = [], idx = [], p = new THREE.Vector3(), t = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), B = new THREE.Vector3();
+    for (let i = 0; i <= M; i++) { const q = i / M, at = 1 - Math.pow(1 - q, 2.2); bend.getPointAt(at, p); bend.getTangentAt(at, t); B.crossVectors(t, X); const back = Math.min(1, Math.max(0, (-p.y - .3) / 1.1)), end = Math.min(1, (M - i) / 9), r = (.06 + .045 * back * back * (3 - 2 * back)) * Math.sqrt(Math.max(0, 1 - (1 - end) * (1 - end)));
+      for (let j = 0; j <= S; j++) { const a = j / S * 2 * Math.PI; pts.push(p.x + X.x * Math.cos(a) * r, p.y + B.y * Math.sin(a) * r, p.z + B.z * Math.sin(a) * r); } }
+    for (let i = 0; i < M; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
+    const wood = turned_([[0, -5.6], [.09, -5.58], [.15, -5.5], [.18, -5.35], [.185, -4.6], [.165, -3.6], [.175, -2.9], [.165, -2.62], [.12, -2.55]]), ring = turned_([[.10, -2.62], [.175, -2.6], [.18, -2.55], [.15, -2.5], [.105, -2.47]]);
+    for (const [geo, mat] of [[g, brass], [wood, woodMat({ uGrip: { value: none }, uTurn: { value: .15 } })], [ring, brass]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; this.o.add(m); } parent.add(this.o); }
+  put(h) { this.o.visible = !!h; if (h) { const Y = new THREE.Vector3(...h.D), Z = new THREE.Vector3(...h.U); this.o.position.set(...h.T); this.o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z)); } }
 }
 
 /* ---------- soft shade where things touch ---------- */
@@ -239,5 +256,5 @@ function studio(gl, scene, page) {
 let slow = 0, seen = 0;
 function pace(dt) { if (dt > 1) return false; seen++; if (dt > .034) slow++; if (seen < 40 && slow < 26) return false; const bad = slow > 25; seen = slow = 0; if (bad && level) { level--; return true; } return false; }
 
-root.Look = { Yarn, Needle, shade, studio, pace, lacquer, ready: Promise.all(waits), pixels: () => Math.min(devicePixelRatio, LEVELS[level].px), get level() { return level; }, set level(v) { level = v; } };
+root.Look = { Yarn, Needle, Hook, shade, studio, pace, lacquer, ready: Promise.all(waits), pixels: () => Math.min(devicePixelRatio, LEVELS[level].px), get level() { return level; }, set level(v) { level = v; } };
 })(window);

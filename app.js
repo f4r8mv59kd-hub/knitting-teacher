@@ -28,7 +28,7 @@ const LESSONS = {
       ['Off', 'Slide the white stitch off the end of the {L} needle.', 'Look for the bump sitting under the new loop. That’s a purl.', '{R} needle']],
     done: 'Row finished. Swap hands so the full needle is on the {l}, and start again.',
     more: ['Moving the yarn between knit and purl', 'Yarn goes to the back to knit and to the front to purl. When you switch in the middle of a row, move it between the needle tips, not over the top of the needle. Over the top makes an extra stitch and a hole.'] },
-  off: { name: 'Cast off', start: 2, end: 7, intro: 'Close the last row so it can’t unravel. Also called binding off.', unit: 'stitches cast off',
+  off: { name: 'Cast off', start: 2, end: 7, long: { 0: [4, 8] }, intro: 'Close the last row so it can’t unravel. Also called binding off.', unit: 'stitches cast off',
     steps: [
       ['Knit one', 'Knit the next stitch as usual, so there are two on the {R} needle.', 'Knit loosely here. A tight edge won’t stretch.', '{R} needle'],
       ['In', 'Slip the {L} tip into the first of the two, the one further from the tip.', 'Go in at the front, from {l} to {r}.', '{L} needle'],
@@ -36,6 +36,15 @@ const LESSONS = {
       ['Drop', 'Let it go. It closes round the stitch beside it, and one stitch is left on the {R} needle.', 'A neat row of sideways Vs is building along the top.', '{L} needle']],
     done: 'One stitch left. Cut the yarn, pull the end through that last loop, and tighten.',
     more: ['The last stitch', 'Leave about 15 cm (6 in) of yarn when you cut. Pull it right through the last loop, then weave the end back and forth through the fabric with a blunt needle to hide it.'] },
+  fix: { name: 'Dropped stitch', short: 'Fix', start: 1, end: 2, long: { 2: [2, 7] }, intro: 'A stitch slipped off the needle and unravelled a few rows, leaving a ladder of loose yarn. A crochet hook can climb back up it. White is the stitch you’re saving.',
+    steps: [
+      ['Catch', 'Smooth side facing you, slide the hook into the loose loop from the front, then under the lowest rung.', 'Go gently so the loop doesn’t drop any further.', 'Hook'],
+      ['Pull', 'Pull that rung toward you, through the loop. It becomes the new loop, and one row is mended.', 'Always take the lowest rung. A rung you skip stays loose at the back.', 'Hook'],
+      ['Climb', 'Do the same with each rung above it: under, then through.', 'One rung is one row. Stop when there are no rungs left.', 'Hook'],
+      ['On', 'Lift the loop level with the needles, take the hook out, and slip the {L} needle through from {l} to {r}.', 'The {r} side of the loop sits in front of the needle. If it’s behind, the stitch will be twisted.', '{L} needle']],
+    tally: (s, over) => over || s === 3 ? 'All 3 rungs mended' : s === 2 ? '1 of 3 rungs mended' : '3 rungs to mend',
+    done: 'Stitch saved. Knit it like any other and carry on along the row.',
+    more: ['No hook, or on the bumpy side', 'No crochet hook? Use the tip of a spare needle to lift the loop over each rung. If the bumpy side is facing you, turn the work over, mend it from the smooth side, then turn it back. The mended stitches may look uneven at first. A few gentle tugs even them out.'] },
   fabric: { name: 'Patterns' }
 };
 const PATS = {
@@ -64,7 +73,7 @@ const sun = new THREE.DirectionalLight(0xfff3e0, 3.1); sun.position.set(-4, 9, 7
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 25 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3.2; scene.add(sun);
 const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(5, 3, -7); scene.add(rim);
 
-const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
+const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), HK = new Look.Hook(world), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
 const grip = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 12, 36), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true })); grip.renderOrder = 5; world.add(grip);
 const dotGeo = new THREE.SphereGeometry(.05, 10, 8), dotMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), dots = new THREE.InstancedMesh(dotGeo, dotMat, 20); dots.renderOrder = 4; dots.frustumCulled = false; world.add(dots);
 let col = {};
@@ -75,19 +84,20 @@ function placeBall() { if (lesson === 'fabric') return; const c = Knit.ballAt[le
 const VIEWS = { 'Your view': [-.12, .56], 'Straight on': [0, .08], 'From above': [0, 1.15], 'Behind': [Math.PI - .25, .45] }, SW = { Straight: [0, .05], Angled: [-.5, .3] };
 let yaw = -.12, pitch = .56, zoom = 1, goal = null;
 const aim = new THREE.Vector3();
-function lens() { const w = stage.clientWidth, h = stage.clientHeight, ar = w / h, fab = lesson === 'fabric', on = lesson === 'on', wide = fab ? 9.8 : ar > 1 ? 8.8 : 7.2, high = fab ? 7.6 : on ? 5.8 : 6, half = Math.tan(14 * Math.PI / 180), d = Math.max(high / 2 / half, wide / 2 / half / ar) * zoom, m = left && !fab ? -1 : 1;
-  aim.set(fab ? 0 : (on ? .3 : .55) * m, fab ? (ar < 1.2 ? .5 : .1) : (on ? -1.0 : -.95) + (ar < 1.2 ? .3 : 0), 0); const y = yaw; cam.aspect = ar; cam.position.set(aim.x + d * Math.sin(y) * Math.cos(pitch), aim.y + d * Math.sin(pitch), aim.z + d * Math.cos(y) * Math.cos(pitch)); cam.far = d + 30; cam.near = Math.max(.5, d - 14); cam.lookAt(aim); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+function lens() { const w = stage.clientWidth, h = stage.clientHeight, ar = w / h, fab = lesson === 'fabric', on = lesson === 'on', mend = lesson === 'fix', wide = fab ? 9.8 : mend ? 6.8 : ar > 1 ? 8.8 : 7.2, high = fab ? 7.6 : mend ? 6.1 : on ? 5.8 : 6, half = Math.tan(14 * Math.PI / 180), d = Math.max(high / 2 / half, wide / 2 / half / ar) * zoom, m = left && !fab ? -1 : 1;
+  aim.set(fab ? 0 : (on ? .3 : mend ? .35 : .55) * m, fab ? (ar < 1.2 ? .5 : .1) : (on ? -1.0 : mend ? -1.6 : -.95) + (ar < 1.2 ? .3 : 0), 0); const y = yaw; cam.aspect = ar; cam.position.set(aim.x + d * Math.sin(y) * Math.cos(pitch), aim.y + d * Math.sin(pitch), aim.z + d * Math.cos(y) * Math.cos(pitch)); cam.far = d + 30; cam.near = Math.max(.5, d - 14); cam.lookAt(aim); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 const v3 = new THREE.Vector3(), scr = p => { v3.set(...p); world.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * stage.clientWidth, (1 - v3.y) / 2 * stage.clientHeight]; };
 
 /* ---------- a frame ---------- */
 let P = null; const eye = new THREE.Matrix4(), toEye = new THREE.Matrix3();
-const legs = () => lesson === 'off' && step === 0 ? 4 : 1, leg = () => { const n = legs(), i = Math.min(n - 1, Math.floor(u * n + 1e-6)); return [i / n, (i + 1) / n]; };
+// a long step has a few legs, each dragged on its own: [legs, seconds]
+const long = () => LESSONS[lesson].long?.[step] || [1, 3.4], legs = () => long()[0], leg = () => { const n = legs(), i = Math.min(n - 1, Math.floor(u * n + 1e-6)); return [i / n, (i + 1) / n]; };
 const tags = {}; const tag = (id, text, p, cls = '', dx = 0, dy = 0) => { let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); $('tags').append(e); } e.className = 'tag ' + cls; if (e.textContent !== text) e.textContent = text; e.hidden = !p; if (!p) return; const [x, y] = scr(p), w = e.offsetWidth, W = stage.clientWidth, H = stage.clientHeight, edge = H < 420 ? 50 : 70; e.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x - w / 2 + dx))}px,${Math.max(edge, Math.min(H - edge, y - 13 + dy))}px)`; };
 function draw() {
   const fab = lesson === 'fabric'; world.visible = !fab; fabric.visible = fab; world.scale.x = left ? -1 : 1; world.updateMatrixWorld(); lens();
   Look.Yarn.hand.value = left && !fab ? -1 : 1;
   if (fab) { for (const i in tags) tags[i].hidden = true; Look.shade([ySw], []); gl.render(scene, cam); return; }
-  P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn);
+  P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn); HK.put(P.hook);
   const o = P.strands.find(s => s.kind === 'old'), n = P.strands.find(s => s.kind === 'new');
   yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick, Knit.rY, o.joins);
   yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.red, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
@@ -105,7 +115,7 @@ function draw() {
 const word = t => t.replace(/\{(R|L|r|l|cc)\}/g, (_, c) => c === 'cc' ? (left ? 'clockwise' : 'counterclockwise') : ((c === 'R' || c === 'r') !== left) ? 'right' : 'left');
 
 /* ---------- lesson panel ---------- */
-$('nav').innerHTML = Object.entries(LESSONS).map(([id, l]) => `<button id="go-${id}" data-l="${id}">${l.name}</button>`).join('');
+$('nav').innerHTML = Object.entries(LESSONS).map(([id, l]) => `<button id="go-${id}" data-l="${id}"${l.short ? ` aria-label="${l.name}"><span class="long">${l.name}</span><span class="short">${l.short}</span>` : `>${l.name}`}</button>`).join('');
 const choose = (box, opts, get, set) => { opts.forEach(([t, v], i) => { const b = document.createElement('button'); b.id = box + i; b.textContent = t; b.onclick = () => { set(v); mark(); }; $(box).append(b); }); const mark = () => opts.forEach(([, v], i) => $(box + i).setAttribute('aria-pressed', get() === v)); mark(); return mark; };
 choose('speed', [['Slow', .5], ['Steady', 1], ['Fast', 2.2]], () => speed, v => { speed = v; store.set('speed', v); });
 choose('keep', [['One step', false], ['Whole row', true]], () => keep, v => { keep = v; store.set('keep', v); });
@@ -119,7 +129,7 @@ function panel() {
   $('steps').innerHTML = L.steps.map((s, i) => `<li ${i === step && !finished ? 'aria-current="step"' : ''}><button class="word" id="step${i}">${s[0]}<i></i></button></li>`).join('');
   L.steps.forEach((s, i) => $('step' + i).onclick = () => { finishReset(); step = i; u = 0; playing = false; enter(); });
   $('say').textContent = word(finished ? L.done : L.steps[step][1]); $('tip').textContent = finished ? '' : word(L.steps[step][2]);
-  const c = (lesson === 'off' ? k - 1 : k) + (finished ? 1 : 0); $('count').textContent = `${c} ${word(c === 1 ? L.unit.replace(/^(stitch|loop)(es|s)/, '$1') : L.unit)}`;
+  const c = (lesson === 'off' ? k - 1 : k) + (finished ? 1 : 0); $('count').textContent = L.tally ? L.tally(step, finished) : `${c} ${word(c === 1 ? L.unit.replace(/^(stitch|loop)(es|s)/, '$1') : L.unit)}`;
   $('more').firstElementChild.textContent = L.more[0]; $('more').lastElementChild.innerHTML = `<p>${word(L.more[1])}</p>`;
   bars(); button();
 }
@@ -134,7 +144,7 @@ const play = () => { if (finished) { finishReset(); step = 0; u = 0; playing = f
 $('play').onclick = $('play2').onclick = play; $('next').onclick = () => { playing = false; forward(); }; $('back').onclick = backward;
 function open(l) { lesson = l; yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
 const history_ = l => { location.hash = l; };
-$('nav').onclick = e => { const l = e.target.dataset.l; if (l) open(l); };
+$('nav').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (l) open(l); };
 addEventListener('hashchange', hash);
 addEventListener('keydown', e => { if (lesson === 'fabric' || e.metaKey || e.ctrlKey || e.altKey) return; const onBtn = e.target.closest?.('button,summary'); if (e.key === 'ArrowRight' && !finished) { playing = false; forward(); } else if (e.key === 'ArrowLeft') backward(); else if (e.key === ' ' && !onBtn) play(); else return; e.preventDefault(); });
 
@@ -205,7 +215,7 @@ const theme = new MutationObserver(() => { paint(); if (lesson === 'fabric') sho
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paint(); if (lesson === 'fabric') showGrid(); });
 let was = 0, last = 0;
 function tick(now) { const dt = Math.min(.05, (now - was) / 1000); was = now;
-  if (playing) { u += dt * speed / (lesson === 'off' && step === 0 ? 8 : 3.4); if (u >= 1) { if (!keep) playing = false; forward(); } else bars(); dirty = true; }
+  if (playing) { u += dt * speed / long()[1]; if (u >= 1) { if (!keep) playing = false; forward(); } else bars(); dirty = true; }
   if (goal) { const f = 1 - Math.exp(-dt * 7); yaw += (goal[0] - yaw) * f; pitch += (goal[1] - pitch) * f; if (Math.hypot(goal[0] - yaw, goal[1] - pitch) < .004) goal = null; dirty = true; }
   const ry = turned ? Math.PI : 0; if (lesson === 'fabric' && Math.abs(fabric.rotation.y - ry) > .002) { fabric.rotation.y += (ry - fabric.rotation.y) * (1 - Math.exp(-dt * 5)); dirty = true; }
   if (dirty) { dirty = false; draw(); if ((playing || drag) && Look.pace((now - last) / 1000)) { fit(); placeBall(); if (lesson === 'fabric') showGrid(); } last = now; } requestAnimationFrame(tick); }

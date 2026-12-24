@@ -6,7 +6,7 @@ A static site with no build step. Open `index.html` through any local web server
 
 - `index.html`: page and styles
 - `app.js`: lessons and controls
-- `geometry.js`: where the yarn and needles are at every moment
+- `geometry.js`: where the yarn, needles and hook are at every moment
 - `look.js`: how they look: wool fibres, wood, light and shade
 - `textures/`: wool and walnut maps, rendered from the models in `blender/`
 - `icon.jpg`: site icon
