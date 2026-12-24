@@ -230,34 +230,30 @@ function castOff(k, step, u) {
 const mids_ = (step, u) => step === 3 ? seg(u, .2, .8) : 0;
 
 // Casting on with thumb loops: k loops already on, one being made
-const CO = { T: [-.55, .1, 0], D: norm([-1, .1, 0]), gap: .62 };
+const CO = { T: [-.55, .1, 0], D: norm([-1, .1, 0]), gap: .62, cen: [-1.75, -1.15, .6], r: .8, from: -28, to: 388, lead: 14, slack: [-.7, -.95, .6] };
 function castOn(k, step, u) {
-  const n = needle(CO.T, CO.D), slide = step === 2 ? seg(u, .25, 1) : 0, sOf = c => 1.25 + (k - 1 - c + slide) * CO.gap, C = [];
-  const base = c => axis(n, sOf(c));
-  // coil in its own plane: goes up at the back, over, down in front, crosses its own start
-  const coil = (cen, X, U, F, r, spread, drop) => { const P = [];
-    for (let i = 0; i <= 12; i++) { const a = num(-60, -300, i / 12), t = i / 12, wob = num(-.5, .5, t) * spread; const ca = Math.cos(rad(a + 180)), sa = Math.sin(rad(a + 180));
-      P.push(add(cen, add(mul(X, wob), add(mul(U, -Math.cos(rad(num(-28, 388 - 0, t))) * r - drop * (i === 0 || i === 12 ? .25 : 0)), mul(F, -Math.sin(rad(num(-28, 388, t))) * -1 * r * -1))))); }
-    return P; };
-  const loopAt = c => { const cen = base(c), P = coil(cen, n.X, n.U, n.F, rN + rY + .01, .22, 0), y = -.36; return P; };
-  // tail and slip knot under the first loop
-  const b0 = base(0), kx = add(b0, [.02, -.5, 0]);
+  const n = needle(CO.T, CO.D), slide = step === 2 ? seg(u, .25, 1) : 0, C = [], tight = rN + rY + .01;
+  // a place on a loop, by angle: in from the needle side, under, up, over, down, and across the front of its own start
+  const spot = (cen, X, U, F, r, spread, deg) => add(cen, add(mul(X, ((deg - CO.from) / (CO.to - CO.from) - .5) * spread), add(mul(U, -Math.cos(rad(deg)) * r), mul(F, Math.sin(rad(deg)) * r))));
+  const coil = (cen, X, U, F, r, spread, end) => Array.from({ length: 13 }, (_, i) => spot(cen, X, U, F, r, spread, num(CO.from, end, i / 12)));
+  const lead = (a, b) => [.25, .5, .75].map(t => { const p = mix(a, b, t); p[1] -= .45 * t * (1 - t) * Math.max(0, len(sub(a, b)) - .8); return p; });
+  // slip knot, tail and the loops already made
+  const kx = add(axis(n, 1.25 + (k - 1 + slide) * CO.gap), [.02, -.5, 0]);
   C.push(add(kx, [.55, -1.7, .1]), add(kx, [.42, -1.2, .02]), add(kx, [.2, -.6, .05]));
   for (let i = 0; i <= 14; i++) { const t = .35 + i / 14 * 5.4; C.push(add(kx, [(Math.sin(t) + 1.6 * Math.sin(2 * t)) * .085, (Math.cos(t) - 1.6 * Math.cos(2 * t)) * .085, -Math.sin(3 * t) * .11])); }
-  for (let c = 0; c < k; c++) C.push(...loopAt(c));
-  const last = C[C.length - 1], restG = [-1.5, -1.5, .75], tail = [[-.75, -2.75, 1.3], [.4, -3.25, 1.6], [1.8, -3.35, 1.7]];
-  const open = step === 0 ? seg(u, .05, 1) : 1, on = step === 0 ? 0 : step === 1 ? u : 1, snug = step === 2 ? seg(u, .1, .85) : 0;
-  const yaw = seg(on, 0, .6) * Math.PI / 2, sNew = 1.25 - CO.gap, home = axis(n, 1.25 - CO.gap + slide * CO.gap);
-  const cen = step === 0 ? mix([-1.35, -1.05, .5], [-1.45, -.95, .6], open) : step === 1 ? track(u, [[0, [-1.45, -.95, .6]], [.4, [-1.5, .02, .15]], [.6, [-1.05, .12, 0]], [1, axis(n, sNew)]], 1) : home;
-  const Xx = [Math.sin(yaw), 0, Math.cos(yaw)], Ff = [-Math.cos(yaw), 0, Math.sin(yaw)], r = num(num(.06, .56, open), rN + rY + .01, snug);
-  const wasLast = C.length, P = coil(cen, mix(Xx, n.X, snug), mix([0, 1, 0], n.U, snug), mix(Ff, n.F, snug), r, num(.3, .22, snug), 0);
-  const G = mix(step === 0 ? mix(restG, [-1.2, -1.95, 1.1], open) : [-1.2, -1.95, 1.1], restG, snug);
-  const line = i => { const t = (i + 1) / 14, p = mix(last, restG, t); p[1] -= .5 * t * (1 - t); return p; };
-  const w = step === 0 ? seg(u, 0, .45) : 1;
-  P.forEach((p, i) => C.push(mix(line(i), p, w))); C.push(...hang(P[12], G, snug), G, ...tail);
-  const S = catmull(C, 5), a0 = wasLast * 5;
-  settle([{ P: S, a: a0 - 4, b: a0 + 60, w: .5 * w }], [n], 10);
-  return { L: null, Rn: n, strands: [{ P: S, kind: 'new', mark: [a0, a0 + 60] }], handle: step === 0 ? mix(restG, add(cen, [-.56 * open, 0, 0]), w) : step === 1 ? add(cen, mul([0, 1, 0], r)) : G, fresh: { G }, at: { k } };
+  for (let c = 0; c < k; c++) { const P = coil(axis(n, 1.25 + (k - 1 - c + slide) * CO.gap), n.X, n.U, n.F, tight, .22, CO.to); if (c) C.push(...lead(C[C.length - 1], P[0])); C.push(...P); }
+  // the new one: drawn as a big ring facing you, turned to face the tip, slipped on, then pulled small
+  const on = step === 0 ? 0 : step === 1 ? u : 1, snug = step === 2 ? seg(u, .1, .85) : 0, yaw = seg(on, 0, .45) * Math.PI / 2;
+  const X = mix([Math.sin(yaw), 0, Math.cos(yaw)], n.X, snug), F = mix([-Math.cos(yaw), 0, Math.sin(yaw)], n.F, snug), U = mix([0, 1, 0], n.U, snug);
+  const r = num(num(CO.r, .6, seg(on, .3, 1)), tight, snug), hung = s => sub(axis(n, s), [0, r - tight, 0]);
+  const cen = step === 0 ? CO.cen : step === 1 ? track(u, [[0, CO.cen], [.42, [-1.6, -.1, .1]], [.6, [-1.15, -.05, 0]], [1, hung(1.25 - CO.gap)]], 1) : hung(1.25 - CO.gap + slide * CO.gap);
+  const spread = num(.5, .22, step === 0 ? 0 : step === 1 ? seg(u, .3, 1) * .6 : .6 + .4 * snug), end = step === 0 ? num(CO.from, CO.to, u) : CO.to;
+  const ringAt = deg => spot(CO.cen, [0, 0, 1], [0, 1, 0], [-1, 0, 0], CO.r, .5, deg), rest = ringAt(CO.from + CO.lead);
+  const G = step === 0 ? ringAt(end + CO.lead) : step === 1 ? mix(ringAt(CO.to + CO.lead), CO.slack, seg(u, .1, 1)) : mix(CO.slack, rest, seg(u, 0, .95));
+  const P = coil(cen, X, U, F, r, spread, end); C.push(...lead(C[C.length - 1], P[0])); const a0 = C.length * 5; C.push(...P);
+  C.push(...hang(P[12], G, step === 0 ? 0 : .5), G, [-.75, -2.75, 1.3], [.4, -3.25, 1.6], [1.8, -3.35, 1.7]);
+  const S = catmull(C, 5); settle([{ P: S, a: a0 - 14, b: a0 + 62, w: .35 }], [n], 8);
+  return { L: null, Rn: n, strands: [{ P: S, kind: 'new', mark: [a0 - 2, a0 + 62], fade: step === 2 ? seg(u, .5, 1) : 0 }], handle: step === 1 ? add(cen, mul(U, r)) : G, fresh: { G }, at: { k } };
 }
 
 // A piece of fabric for the pattern builder: grid[row][col], row 0 at the bottom, 1 knit, 0 purl, seen from the front

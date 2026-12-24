@@ -5,9 +5,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- lessons. {R} {L} are the hands' needles, {r} {l} directions, {cc} the way round ---------- */
 const LESSONS = {
-  on: { name: 'Cast on', start: 2, end: 8, intro: 'Put the first row of loops on a needle. This is the thumb loop, the quickest way to begin.', unit: 'loops on the needle',
+  on: { name: 'Cast on', start: 2, end: 8, intro: 'Put the first row of loops on a needle. This is the thumb loop, the quickest way to begin. White is the loop you’re making.', unit: 'loops on the needle',
     steps: [
-      ['Loop', 'Make a loop in the yarn, so the end going to the ball crosses in front of where it started.', 'Round your thumb is easiest. If the crossing comes undone, the loop won’t hold.', 'Yarn'],
+      ['Loop', 'Take the yarn round in a circle: to the {l}, up, over the top and back down, until it crosses in front of where it started.', 'Round your thumb is easiest. If the crossing comes undone, the loop won’t hold.', 'Yarn'],
       ['On', 'Turn the loop to face the tip and slip it over the needle.', 'Keep a finger on the last loop so it doesn’t slide off.', 'Loop'],
       ['Snug', 'Pull the ball end until the loop hugs the needle, then push it along beside the others.', 'Snug, not tight. You need to fit a second needle in here on the next row.', 'Yarn']],
     done: 'That’s a row of loops. Move the needle to your other hand and go to Knit.',
@@ -116,7 +116,7 @@ function draw() {
   P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn);
   const o = P.strands.find(s => s.kind === 'old'), n = P.strands.find(s => s.kind === 'new');
   yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick);
-  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, lesson === 'off' && step > 0 ? n.mark : null, col.pick);
+  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.red, n.fade) : col.pick);
   grip.visible = dots.visible = !finished; grip.position.set(...P.handle); grip.quaternion.copy(cam.quaternion); if (left) { grip.quaternion.y *= -1; grip.quaternion.z *= -1; }
   const M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); const n0 = pathDots.length - 1, [la, lb] = leg(); for (let i = 0; i < 20; i++) { const q = la + (lb - la) * (i + 1) / 20; dots.setMatrixAt(i, n0 > 0 && q > u + .03 * (lb - la) ? M.makeTranslation(...pathDots[Math.min(n0, Math.round(q * n0 - 1e-3))]) : Z); } dots.instanceMatrix.needsUpdate = true;
   const w = stage.clientWidth, away = w < 500 ? 2.2 : 3.1;
