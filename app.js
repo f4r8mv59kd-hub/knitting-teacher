@@ -57,46 +57,19 @@ const hash = () => { const h = location.hash.slice(1); if (LESSONS[h] && h !== l
 
 /* ---------- drawing ---------- */
 const canvas = $('c'), stage = $('stage'), css = n => { const e = document.createElement('i'); e.style.color = `var(--${n})`; stage.append(e); const c = getComputedStyle(e).color; e.remove(); return new THREE.Color(c); };
-const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); gl.setPixelRatio(Math.min(devicePixelRatio, 2));
-gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1, 60), world = new THREE.Group(), fabric = new THREE.Group(); scene.add(world, fabric);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb48aa0, 1.5));
-const sun = new THREE.DirectionalLight(0xfff6e6, 2.6); sun.position.set(-4, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 25 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 4; scene.add(sun);
-const rim = new THREE.DirectionalLight(0xffffff, .9); rim.position.set(5, 3, -7); scene.add(rim);
+const sun = new THREE.DirectionalLight(0xfff3e0, 3.1); sun.position.set(-4, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 25 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3.2; scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(5, 3, -7); scene.add(rim);
 
-// plied wool: diagonal strands with a little fuzz, as a bump map
-const wool = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128); let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) { const a = (i / 128 + j / 128) * 3 % 1, ply = Math.pow(Math.sin(Math.PI * a), .6), fib = .5 + .5 * Math.sin((i / 128 * 2 - j / 128 * 3) * 6.283 * 5), v = 255 * (.12 + .7 * ply + .12 * fib * ply + .1 * rnd()), o = (j * 128 + i) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = v; d.data[o + 3] = 255; }
-  x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
-const woolMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, bumpMap: wool, bumpScale: 2.2 });
-const SIDES = 10, ring = Array.from({ length: SIDES + 1 }, (_, i) => [Math.cos(i / SIDES * 2 * Math.PI), Math.sin(i / SIDES * 2 * Math.PI)]);
-class Yarn {
-  constructor(parent) { this.g = new THREE.BufferGeometry(); this.m = new THREE.Mesh(this.g, woolMat); this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; parent.add(this.m); this.n = 0; }
-  size(n) { if (n === this.n) return; this.n = n; const W = SIDES + 1, v = n * W, idx = new Uint32Array((n - 1) * SIDES * 6); let o = 0;
-    for (let i = 0; i < n - 1; i++) for (let j = 0; j < SIDES; j++) { const a = i * W + j, b = a + W; idx.set([a, a + 1, b, b, a + 1, b + 1], o); o += 6; }
-    this.g.dispose(); this.g.setIndex(new THREE.BufferAttribute(idx, 1)); for (const [q, s] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) this.g.setAttribute(q, new THREE.BufferAttribute(new Float32Array(v * s), s)); }
-  draw(P, color, mark, markColor, r = Knit.rY) {
-    const n = P.length / 3; this.size(n); const p = this.g.attributes.position.array, q = this.g.attributes.normal.array, c = this.g.attributes.color.array, t = this.g.attributes.uv.array;
-    let nx = 0, ny = 0, nz = 1, along = 0, o = 0, w = 0;
-    for (let i = 0; i < n; i++) { const a = Math.max(i - 1, 0) * 3, b = Math.min(i + 1, n - 1) * 3; let tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
-      let d = nx * tx + ny * ty + nz * tz; nx -= d * tx; ny -= d * ty; nz -= d * tz; let m = Math.hypot(nx, ny, nz); if (m < 1e-4) { nx = ty; ny = -tx; nz = 0; m = Math.hypot(nx, ny) || 1; } nx /= m; ny /= m; nz /= m;
-      const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx; if (i) along += Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2], P[i * 3 + 2] - P[i * 3 - 1]);
-      const f = mark ? Math.max(0, Math.min(1, Math.min(i - mark[0], mark[1] - i) / 5)) : 0, R = color.r + (markColor.r - color.r) * f, G = color.g + (markColor.g - color.g) * f, B = color.b + (markColor.b - color.b) * f;
-      for (let j = 0; j <= SIDES; j++) { const [ca, sa] = ring[j], x = nx * ca + bx * sa, y = ny * ca + by * sa, z = nz * ca + bz * sa; p[o] = P[i * 3] + x * r; p[o + 1] = P[i * 3 + 1] + y * r; p[o + 2] = P[i * 3 + 2] + z * r; q[o] = x; q[o + 1] = y; q[o + 2] = z; c[o] = R; c[o + 1] = G; c[o + 2] = B; o += 3; t[w++] = along * 1.5; t[w++] = j / SIDES; } }
-    for (const a of Object.values(this.g.attributes)) a.needsUpdate = true;
-  }
-}
-const steel = new THREE.MeshStandardMaterial({ roughness: .32, metalness: .15 }), knobMat = new THREE.MeshStandardMaterial({ roughness: .5 });
-const needleGeo = (() => { const pts = [new THREE.Vector2(0, .05)]; for (let i = 0; i <= 16; i++) { const s = i / 16 * .85; pts.push(new THREE.Vector2(Knit.thick(s), -s)); } pts.push(new THREE.Vector2(Knit.rN, -9.5)); return new THREE.LatheGeometry(pts.reverse(), 28); })();
-class Needle { constructor() { this.o = new THREE.Group(); const a = new THREE.Mesh(needleGeo, steel), b = new THREE.Mesh(new THREE.SphereGeometry(.42, 24, 16), knobMat); b.position.y = -9.5; b.scale.y = .7; a.castShadow = a.receiveShadow = b.castShadow = true; this.o.add(a, b); world.add(this.o); }
-  put(n) { this.o.visible = !!n; if (n) { this.o.position.set(...n.T); this.o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...n.D)); } } }
-const NL = new Needle(), NR = new Needle(), yOld = new Yarn(world), yNew = new Yarn(world), yBall = new Yarn(world), ySw = new Yarn(fabric);
+const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
 const grip = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 12, 36), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true })); grip.renderOrder = 5; world.add(grip);
 const dotGeo = new THREE.SphereGeometry(.05, 10, 8), dotMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), dots = new THREE.InstancedMesh(dotGeo, dotMat, 20); dots.renderOrder = 4; dots.frustumCulled = false; world.add(dots);
 let col = {};
-function paint() { for (const c of ['old', 'red', 'pick', 'steel', 'ink', 'panel']) col[c] = css(c); steel.color.copy(col.steel); knobMat.color.copy(col.red); grip.material.color.copy(col.ink); dotMat.color.copy(col.ink); placeBall(); dirty = true; }
-function placeBall() { if (lesson !== 'fabric') yBall.draw(Knit.ball(...Knit.ballAt[lesson], 1.05), col.red, null, col.red); }
+function paint() { for (const c of ['old', 'red', 'pick', 'ink', 'panel', 'ground']) col[c] = css(c); Look.lacquer.color.copy(col.red); Look.studio(gl, scene, col.ground); grip.material.color.copy(col.ink); dotMat.color.copy(col.ink); placeBall(); dirty = true; }
+function placeBall() { if (lesson === 'fabric') return; const c = Knit.ballAt[lesson]; yBall.draw(Knit.ball(...c, 1.05), col.red, null, col.red); yBall.core.position.set(...c); yBall.core.scale.setScalar(.88); yBall.core.material.color.copy(col.red).multiplyScalar(.35); }
 
 /* ---------- camera ---------- */
 const VIEWS = { 'Your view': [-.12, .56], 'Straight on': [0, .08], 'From above': [0, 1.15], 'Behind': [Math.PI - .25, .45] }, SW = { Straight: [0, .05], Angled: [-.5, .3] };
@@ -107,16 +80,18 @@ function lens() { const w = stage.clientWidth, h = stage.clientHeight, ar = w / 
 const v3 = new THREE.Vector3(), scr = p => { v3.set(...p); world.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * stage.clientWidth, (1 - v3.y) / 2 * stage.clientHeight]; };
 
 /* ---------- a frame ---------- */
-let P = null;
+let P = null; const eye = new THREE.Matrix4(), toEye = new THREE.Matrix3();
 const legs = () => lesson === 'off' && step === 0 ? 4 : 1, leg = () => { const n = legs(), i = Math.min(n - 1, Math.floor(u * n + 1e-6)); return [i / n, (i + 1) / n]; };
 const tags = {}; const tag = (id, text, p, cls = '', dx = 0, dy = 0) => { let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); $('tags').append(e); } e.className = 'tag ' + cls; if (e.textContent !== text) e.textContent = text; e.hidden = !p; if (!p) return; const [x, y] = scr(p), w = e.offsetWidth, W = stage.clientWidth, H = stage.clientHeight, edge = H < 420 ? 50 : 70; e.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x - w / 2 + dx))}px,${Math.max(edge, Math.min(H - edge, y - 13 + dy))}px)`; };
 function draw() {
   const fab = lesson === 'fabric'; world.visible = !fab; fabric.visible = fab; world.scale.x = left ? -1 : 1; world.updateMatrixWorld(); lens();
-  if (fab) { for (const i in tags) tags[i].hidden = true; gl.render(scene, cam); return; }
+  Look.Yarn.hand.value = left && !fab ? -1 : 1;
+  if (fab) { for (const i in tags) tags[i].hidden = true; Look.shade([ySw], []); gl.render(scene, cam); return; }
   P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn);
   const o = P.strands.find(s => s.kind === 'old'), n = P.strands.find(s => s.kind === 'new');
-  yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick);
-  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.red, n.fade) : col.pick);
+  yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick, Knit.rY, o.joins);
+  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.red, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
+  Look.shade([yOld, yNew, yBall], [NL, NR], toEye.setFromMatrix4(eye.multiplyMatrices(cam.matrixWorldInverse, world.matrixWorld)));
   grip.visible = dots.visible = !finished; grip.position.set(...P.handle); grip.quaternion.copy(cam.quaternion); if (left) { grip.quaternion.y *= -1; grip.quaternion.z *= -1; }
   const M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); const n0 = pathDots.length - 1, [la, lb] = leg(); for (let i = 0; i < 20; i++) { const q = la + (lb - la) * (i + 1) / 20; dots.setMatrixAt(i, n0 > 0 && q > u + .03 * (lb - la) ? M.makeTranslation(...pathDots[Math.min(n0, Math.round(q * n0 - 1e-3))]) : Z); } dots.instanceMatrix.needsUpdate = true;
   const w = stage.clientWidth, away = w < 500 ? 2.2 : 3.1;
@@ -157,7 +132,7 @@ function forward() { const L = LESSONS[lesson]; u = 0; step++; if (step >= L.ste
 function backward() { if (finished) { finished = false; u = 0; } else if (u > .02) u = 0; else if (step) step--; else if (k > LESSONS[lesson].start) { k--; step = LESSONS[lesson].steps.length - 1; } playing = false; enter(); }
 const play = () => { if (finished) { finishReset(); step = 0; u = 0; playing = false; enter(); return; } playing = !playing; button(); dirty = true; };
 $('play').onclick = $('play2').onclick = play; $('next').onclick = () => { playing = false; forward(); }; $('back').onclick = backward;
-function open(l) { lesson = l; store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
+function open(l) { lesson = l; yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
 const history_ = l => { location.hash = l; };
 $('nav').onclick = e => { const l = e.target.dataset.l; if (l) open(l); };
 addEventListener('hashchange', hash);
@@ -224,17 +199,15 @@ document.addEventListener('visibilitychange', () => { if (sound && musicOn) docu
 /* ---------- run ---------- */
 // Instagram's own browser stays upright, so point people to one that turns
 if (/Instagram/.test(navigator.userAgent) && !store.get('instaTip', false)) { $('insta').hidden = false; $('insta').lastElementChild.onclick = () => { $('insta').hidden = true; store.set('instaTip', true); }; }
-const size = new ResizeObserver(() => { gl.setSize(stage.clientWidth, stage.clientHeight, false); dirty = true; }); size.observe(stage);
+const fit = () => { gl.setPixelRatio(Look.pixels()); gl.setSize(stage.clientWidth, stage.clientHeight, false); Look.Yarn.px.value.set(2 / canvas.width, 2 / canvas.height); dirty = true; };
+const size = new ResizeObserver(fit); size.observe(stage);
 const theme = new MutationObserver(() => { paint(); if (lesson === 'fabric') showGrid(); }); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paint(); if (lesson === 'fabric') showGrid(); });
-let was = 0;
+let was = 0, last = 0;
 function tick(now) { const dt = Math.min(.05, (now - was) / 1000); was = now;
   if (playing) { u += dt * speed / (lesson === 'off' && step === 0 ? 8 : 3.4); if (u >= 1) { if (!keep) playing = false; forward(); } else bars(); dirty = true; }
   if (goal) { const f = 1 - Math.exp(-dt * 7); yaw += (goal[0] - yaw) * f; pitch += (goal[1] - pitch) * f; if (Math.hypot(goal[0] - yaw, goal[1] - pitch) < .004) goal = null; dirty = true; }
   const ry = turned ? Math.PI : 0; if (lesson === 'fabric' && Math.abs(fabric.rotation.y - ry) > .002) { fabric.rotation.y += (ry - fabric.rotation.y) * (1 - Math.exp(-dt * 5)); dirty = true; }
-  if (dirty) { dirty = false; draw(); } requestAnimationFrame(tick); }
-$('wait').remove(); paint();
-{ const h = location.hash.slice(1); open(LESSONS[h] ? h : lesson); }
-document.fonts?.ready.then(() => dirty = true);
-requestAnimationFrame(tick);
+  if (dirty) { dirty = false; draw(); if ((playing || drag) && Look.pace((now - last) / 1000)) { fit(); placeBall(); if (lesson === 'fabric') showGrid(); } last = now; } requestAnimationFrame(tick); }
+Look.ready.then(() => { $('wait').remove(); paint(); fit(); const h = location.hash.slice(1); open(LESSONS[h] ? h : lesson); document.fonts?.ready.then(() => dirty = true); requestAnimationFrame(tick); });
 }

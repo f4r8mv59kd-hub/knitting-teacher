@@ -115,7 +115,9 @@ function assemble(o) {
     if ((R - 1 - r) % 2 === 0) { if (r === R - 1) mark = row.length - 1 - mark; row.reverse(); if (r === R - 1) mark += C.length; }
     C.push(...row); }
   const old = catmull(C, SUB); if (o.old && o.oldW > 0) parts.push({ P: old, a: (mark - 13) * SUB, b: (mark - 3) * SUB, w: o.oldW });
-  strands.push({ P: old, kind: 'old', mark: o.old ? [(mark - 16) * SUB, mark * SUB] : null });
+  // joins: rings where one stitch ends and the next begins. loose: the stretch of yarn that is still moving through your hand
+  const joins = []; for (let r = 0; r < R; r++) for (let c = 0; c <= N; c++) joins.push((r * (16 * N + 1) + 16 * c) * SUB);
+  strands.push({ P: old, kind: 'old', joins, mark: o.old ? [(mark - 16) * SUB, mark * SUB] : null });
   // the row being made
   C = [field(flat(0, R - 1, 0)), ]; let first = 0;
   for (let c = 0; c < k; c++) C.push(...(c < bound ? cast(c) : (o.lift && c === o.lift.c) ? o.lift.fn(worked(c), g) : worked(c)).slice(0, 16));
@@ -124,7 +126,7 @@ function assemble(o) {
   const fresh = o.fresh(J, g); C.push(J, ...fresh.pts, ...fresh.tail);
   const nu = catmull(C, SUB); if (fresh.w > 0) parts.push({ P: nu, a: (start + 1) * SUB, b: (start + fresh.pts.length - 1) * SUB, w: fresh.w });
   if (o.lift) parts.push({ P: nu, a: (first + 3) * SUB, b: (first + 13) * SUB, w: o.lift.w });
-  strands.push({ P: nu, kind: 'new', mark: o.lift ? [first * SUB, (first + 16) * SUB] : [start * SUB, (start + 16) * SUB] });
+  strands.push({ P: nu, kind: 'new', joins: Array.from({ length: k + 1 }, (_, c) => (1 + 16 * c) * SUB), loose: [start * SUB, (start + 16) * SUB], mark: o.lift ? [first * SUB, (first + 16) * SUB] : [start * SUB, (start + 16) * SUB] });
   settle(parts, [L, Rn], 14);
   return { L, Rn, strands, g, fresh, sub: SUB, start };
 }
@@ -161,6 +163,8 @@ const PURL = (() => { const D = norm([-.82, .5, .28]), H0 = [0, -.05, .42], T1 =
     G2: [[0, [1.3, -1.25, 1.9]], [.6, [1.5, -1.2, 1.7]], [1, [1.6, -1.1, 1.6]]],
     tail: [[2.5, -2.0, 1.9], [3.3, -3.1, 1.8], [3.9, -3.3, 1.7]] }; })();
 
+// more places along a long, loose run of yarn, so its twist can be drawn
+const fine = (from, C) => { const P = catmull([from, ...C], 4), out = []; for (let i = 3; i < P.length; i += 3) out.push([P[i], P[i + 1], P[i + 2]]); return out; };
 // a little slack between two points
 const hang = (a, b, w) => [.15, .35, .55, .78].map(t => { const p = mix(a, b, t); p[1] -= .5 * t * (1 - t) * w; return p; });
 // the ball rolls aside as the finished side grows, so it never sits behind the fabric
@@ -192,7 +196,7 @@ function stitch(M, k, step, u, bound = 0) {
       if (fin > 0) { const W = g.worked(k), G0 = track(1, M.G2, 1); for (let i = 1; i <= 16; i++) Q[i] = mix(Q[i], W[i], fin); }
       for (let i = 1; i <= 16; i++) pts.push(Q[i]);
     }
-    return { pts, tail: [...hang(pts[15], G, fin), G, trail, ...shift(M.tail, away(k + e1, bound))], w: 1 - fin, G };
+    return { pts, tail: fine(pts[15], [...hang(pts[15], G, fin), G, trail, ...shift(M.tail, away(k + e1, bound))]), w: 1 - fin, G };
   };
   const o = { X, L: LREST, Rn, k, sR, S: M.S, bound, old, oldW: Math.min(mid, 1 - set), fresh, pull: .15 * mid * (1 - set), vk: fin, free: set };
   const r = assemble(o); r.handle = step === 1 ? r.fresh.G : Rn.T; r.at = { k, X }; r.ballX = away(k + e1, bound); return r;
@@ -223,7 +227,7 @@ function castOff(k, step, u) {
     if (done > 0) for (let j = 0; j <= 16; j++) if (j < 4 || j > 12) Q[j] = mix(Q[j], F[j], done);
     return Q; };
   const settledBound = step === 3 && u >= .999 ? k : k - 1;
-  const fresh = (J, g) => { const G = track(1, KNIT.G2, 1), pts = []; for (let j = 1; j <= 16; j++) { const t = j / 17, p = mix(J, G, t); p[1] -= .5 * t * (1 - t); p[2] -= 1.1 * t * (1 - t) * (1 - t); pts.push(p); } return { pts, tail: [...hang(pts[15], G, 0), G, mix(G, KNIT.tail[0], .4), ...shift(KNIT.tail, away(k + 1, k - 1))], w: .4, G }; };
+  const fresh = (J, g) => { const G = track(1, KNIT.G2, 1), pts = []; for (let j = 1; j <= 16; j++) { const t = j / 17, p = mix(J, G, t); p[1] -= .5 * t * (1 - t); p[2] -= 1.1 * t * (1 - t) * (1 - t); pts.push(p); } return { pts, tail: fine(pts[15], [...hang(pts[15], G, 0), G, mix(G, KNIT.tail[0], .4), ...shift(KNIT.tail, away(k + 1, k - 1))]), w: .4, G }; };
   const r = assemble({ X, L, Rn, k: K, sR, S: 1, bound: k - 1, fresh, drop: done, lift: { c: k - 1, fn, w: Math.max(0, Math.min(inn, 1 - mids_(step, u))) } });
   r.handle = L.T; r.at = { k, X }; r.ballX = away(k + 1, k - 1); return r;
 }
@@ -236,7 +240,7 @@ function castOn(k, step, u) {
   // a place on a loop, by angle: in from the needle side, under, up, over, down, and across the front of its own start
   const spot = (cen, X, U, F, r, spread, deg) => add(cen, add(mul(X, ((deg - CO.from) / (CO.to - CO.from) - .5) * spread), add(mul(U, -Math.cos(rad(deg)) * r), mul(F, Math.sin(rad(deg)) * r))));
   const coil = (cen, X, U, F, r, spread, end) => Array.from({ length: 13 }, (_, i) => spot(cen, X, U, F, r, spread, num(CO.from, end, i / 12)));
-  const lead = (a, b) => [.25, .5, .75].map(t => { const p = mix(a, b, t); p[1] -= .45 * t * (1 - t) * Math.max(0, len(sub(a, b)) - .8); return p; });
+  const lead = (a, b, n = 4) => Array.from({ length: n - 1 }, (_, i) => (i + 1) / n).map(t => { const p = mix(a, b, t); p[1] -= .45 * t * (1 - t) * Math.max(0, len(sub(a, b)) - .8); return p; });
   // slip knot, tail and the loops already made
   const kx = add(axis(n, 1.25 + (k - 1 + slide) * CO.gap), [.02, -.5, 0]);
   C.push(add(kx, [.55, -1.7, .1]), add(kx, [.42, -1.2, .02]), add(kx, [.2, -.6, .05]));
@@ -250,10 +254,10 @@ function castOn(k, step, u) {
   const spread = num(.5, .22, step === 0 ? 0 : step === 1 ? seg(u, .3, 1) * .6 : .6 + .4 * snug), end = step === 0 ? num(CO.from, CO.to, u) : CO.to;
   const ringAt = deg => spot(CO.cen, [0, 0, 1], [0, 1, 0], [-1, 0, 0], CO.r, .5, deg), rest = ringAt(CO.from + CO.lead);
   const G = step === 0 ? ringAt(end + CO.lead) : step === 1 ? mix(ringAt(CO.to + CO.lead), CO.slack, seg(u, .1, 1)) : mix(CO.slack, rest, seg(u, 0, .95));
-  const P = coil(cen, X, U, F, r, spread, end); C.push(...lead(C[C.length - 1], P[0])); const a0 = C.length * 5; C.push(...P);
-  C.push(...hang(P[12], G, step === 0 ? 0 : .5), G, [-.75, -2.75, 1.3], [.4, -3.25, 1.6], [1.8, -3.35, 1.7]);
+  const P = coil(cen, X, U, F, r, spread, end); C.push(...lead(C[C.length - 1], P[0], 12)); const a0 = C.length * 5; C.push(...P);
+  C.push(...fine(P[12], [...hang(P[12], G, step === 0 ? 0 : .5), G, [-.75, -2.75, 1.3], [.4, -3.25, 1.6], [1.8, -3.35, 1.7]]));
   const S = catmull(C, 5); settle([{ P: S, a: a0 - 14, b: a0 + 62, w: .35 }], [n], 8);
-  return { L: null, Rn: n, strands: [{ P: S, kind: 'new', mark: [a0 - 2, a0 + 62], fade: step === 2 ? seg(u, .5, 1) : 0 }], handle: step === 1 ? add(cen, mul(U, r)) : G, fresh: { G }, at: { k } };
+  return { L: null, Rn: n, strands: [{ P: S, kind: 'new', joins: [], loose: [a0 - 2, a0 + 62], mark: [a0 - 2, a0 + 62], fade: step === 2 ? seg(u, .5, 1) : step === 0 ? 1 - seg(u, 0, .08) : 0 }], handle: step === 1 ? add(cen, mul(U, r)) : G, fresh: { G }, at: { k } };
 }
 
 // A piece of fabric for the pattern builder: grid[row][col], row 0 at the bottom, 1 knit, 0 purl, seen from the front
@@ -267,8 +271,16 @@ function swatch(grid) {
   return catmull(C, 4);
 }
 
-function ball(cx, cy, cz, r) { const C = []; for (let i = 0; i <= 900; i++) { const a = i * TWO / 26, q = i * .021, s = i * .0137, rr = r * (.94 + .06 * Math.sin(i * .37)); let x = Math.cos(a), y = Math.sin(a), z = 0;
-  let y1 = y * Math.cos(q) - z * Math.sin(q), z1 = y * Math.sin(q) + z * Math.cos(q), x2 = x * Math.cos(s * 1.7) + z1 * Math.sin(s * 1.7), z2 = -x * Math.sin(s * 1.7) + z1 * Math.cos(s * 1.7); C.push([cx + x2 * rr, cy + y1 * rr, cz + z2 * rr]); } return catmull(C, 2); }
+// A hand-wound ball: a few turns side by side, then the ball is turned and the next few go across them
+function ball(cx, cy, cz, r) {
+  const C = [], BANDS = 14, TURNS = 7, STEPS = 24, M = STEPS * TURNS, axes = Array.from({ length: BANDS + 1 }, (_, b) => { const z = 1 - 2 * ((b * .381966 + .2) % 1), a = b * 2.4 + 1.1, q = Math.sqrt(1 - z * z); return [Math.cos(a) * q, Math.sin(a) * q, z]; });
+  let X = [1, 0, 0], ang = 0;
+  for (let b = 0; b < BANDS; b++) for (let i = 0; i < M; i++) {
+    const t = i / M, turn = ez((t - .9) / .1), N = norm(mix(axes[b], axes[b + 1], turn)); X = norm(sub(X, mul(N, dot(X, N)))); const Y = cross(N, X); ang += TWO / STEPS;
+    const side = Math.sin((t / .9 - .5) * Math.PI) * (t < .9 ? 1 : 1 - 2 * turn) * .56, R = r * (.90 + .10 * (b + t) / BANDS), d = side * r, q = Math.sqrt(Math.max(.05, R * R - d * d));
+    C.push([0, 1, 2].map(a => [cx, cy, cz][a] + N[a] * d + (X[a] * Math.cos(ang) + Y[a] * Math.sin(ang)) * q)); }
+  return catmull(C, 3);
+}
 
 const pose = (lesson, k, step, u) => lesson === 'knit' ? stitch(KNIT, k, step, u) : lesson === 'purl' ? stitch(PURL, k, step, u) : lesson === 'off' ? castOff(k, step, u) : castOn(k, step, u);
 root.Knit = { pose, swatch, ball, thick, axis, rY, rN, N, R, ROW, H, ballAt: { knit: [5.1, -3.1, -2.3], off: [5.1, -3.1, -2.3], purl: [4.7, -3.2, 1.7], on: [2.6, -3.2, 1.7] } };
