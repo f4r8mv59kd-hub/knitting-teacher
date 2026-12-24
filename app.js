@@ -124,7 +124,7 @@ function draw() {
   tag('l', word('{L} needle').replace(/^./, c => c.toUpperCase()), clear(P.L ? Knit.axis(P.L, away + 1.1) : null), '', 0, -34);
   tag('r', word('{R} needle').replace(/^./, c => c.toUpperCase()), clear(P.L ? Knit.axis(P.Rn, away + (step ? 1.4 : .4)) : Knit.axis(P.Rn, away + 1)), '', 0, -34);
   const s = LESSONS[lesson].steps[step], idle = !playing && !drag && !finished;
-  tag('go', (bare ? s[0] + ': ' : '') + (u < .02 ? (bare ? 'drag me' : 'Drag me') : (bare ? 'keep going' : 'Keep going')), idle ? P.handle : null, 'go', 0, -40);
+  tag('go', bare && playing ? s[0] : (bare ? s[0] + ': ' : '') + (u < .02 ? (bare ? 'drag me' : 'Drag me') : (bare ? 'keep going' : 'Keep going')), idle || bare && playing ? P.handle : null, 'go', 0, -40);
   gl.render(scene, cam);
 }
 const word = t => t.replace(/\{(R|L|r|l|cc)\}/g, (_, c) => c === 'cc' ? (left ? 'clockwise' : 'counterclockwise') : ((c === 'R' || c === 'r') !== left) ? 'right' : 'left');
@@ -139,7 +139,7 @@ let viewMark, bare = false;
 $('menu').onclick = () => { bare = !bare; document.body.classList.toggle('bare', bare); $('menu').textContent = bare ? 'Show menu' : 'Hide menu'; $('menu').setAttribute('aria-expanded', !bare); dirty = true; };
 function views() { const set = lesson === 'fabric' ? SW : VIEWS; $('views').innerHTML = Object.keys(set).map((n, i) => `<button id="view${i}">${n}</button>`).join(''); Object.values(set).forEach((v, i) => $('view' + i).onclick = () => { goal = [left && lesson !== 'fabric' ? -v[0] : v[0], v[1]]; zoom = 1; if (calm) { [yaw, pitch] = goal; goal = null; } dirty = true; }); }
 function panel() {
-  const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === lesson); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; if (fab) return;
+  const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === lesson); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; $('play2').hidden = fab; if (fab) return;
   $('intro').textContent = word(L.intro);
   $('steps').innerHTML = L.steps.map((s, i) => `<li ${i === step && !finished ? 'aria-current="step"' : ''}><button class="word" id="step${i}">${s[0]}<i></i></button></li>`).join('');
   L.steps.forEach((s, i) => $('step' + i).onclick = () => { finishReset(); step = i; u = 0; playing = false; enter(); });
@@ -149,13 +149,14 @@ function panel() {
   bars(); button();
 }
 const bars = () => LESSONS[lesson].steps?.forEach((s, i) => { const e = $('step' + i)?.lastElementChild; if (e) e.style.width = (finished || i < step ? 100 : i === step ? u * 100 : 0) + '%'; });
-const button = () => { $('play').textContent = finished ? 'Start again' : playing ? 'Pause' : 'Show me'; $('next').disabled = finished; };
+const ICON = { play: 'M3 1.5v13l11-6.5z', pause: 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z', again: 'M8 2a6 6 0 1 0 6 6h-2.2A3.8 3.8 0 1 1 8 4.2V7l4.5-4L8-.8z' };
+const button = () => { const [t, i] = finished ? ['Start again', 'again'] : playing ? ['Pause', 'pause'] : ['Show me', 'play']; for (const b of [$('play'), $('play2')]) b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[i]}"/></svg>${t}`; $('next').disabled = finished; };
 const finishReset = () => { if (finished) { finished = false; k = LESSONS[lesson].start; } };
 function enter() { pathDots = finished ? [] : Array.from({ length: legs() * 40 + 1 }, (_, i) => Knit.pose(lesson, k, step, i / (legs() * 40)).handle); panel(); dirty = true; }
 function forward() { const L = LESSONS[lesson]; u = 0; step++; if (step >= L.steps.length) { step = 0; k++; if (k >= L.end) { finished = true; playing = false; k = L.end - 1; step = L.steps.length - 1; u = 1; } } enter(); }
 function backward() { if (finished) { finished = false; u = 0; } else if (u > .02) u = 0; else if (step) step--; else if (k > LESSONS[lesson].start) { k--; step = LESSONS[lesson].steps.length - 1; } playing = false; enter(); }
 const play = () => { if (finished) { finishReset(); step = 0; u = 0; playing = false; enter(); return; } playing = !playing; button(); dirty = true; };
-$('play').onclick = play; $('next').onclick = () => { playing = false; forward(); }; $('back').onclick = backward;
+$('play').onclick = $('play2').onclick = play; $('next').onclick = () => { playing = false; forward(); }; $('back').onclick = backward;
 function open(l) { lesson = l; store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
 const history_ = l => { location.hash = l; };
 $('nav').onclick = e => { const l = e.target.dataset.l; if (l) open(l); };

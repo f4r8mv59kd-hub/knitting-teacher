@@ -67,6 +67,9 @@ details{border-top:2px solid var(--line);padding-top:10px}summary{min-height:34p
 #menu{position:fixed;top:12px;right:16px;z-index:3;min-height:44px;padding:0 16px;border-radius:22px;font-weight:700;background:var(--panel);color:var(--on);box-shadow:inset 0 0 0 2px var(--line)}
 body.bare{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 body.bare aside,body.bare nav{display:none}
+.btn svg{width:.95em;height:.95em;fill:currentColor;vertical-align:-.1em;margin-right:.5em;overflow:visible}
+#play2{display:none;position:absolute;right:16px;bottom:12px;z-index:1;padding:0 22px;white-space:nowrap}
+body.bare #play2{display:block}
 #wait{position:absolute;inset:0;display:grid;place-content:center;font-weight:700}
 @media(max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:521px){
  body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
@@ -75,6 +78,7 @@ body.bare aside,body.bare nav{display:none}
  #steps{display:flex;justify-content:space-between;gap:10px}#steps li{flex:none}
  .word,li[aria-current] .word{font-size:clamp(20px,5.6vw,34px)}
  #intro{display:none}#tip{margin:4px 0 0}#say{margin:0}
+ #play2{right:50%;transform:translateX(50%);bottom:58px;min-width:170px}
  #views{left:6px;bottom:4px}#views button{padding:0 7px}
  #menu{top:3px;right:10px;min-height:36px;padding:0 14px;font-size:15px}
 }
@@ -94,6 +98,7 @@ body.bare aside,body.bare nav{display:none}
  #lesson .btn{min-height:44px;padding:0 12px;white-space:nowrap}#lesson .btn.main{flex:1 1 auto}
  #more,#rows{padding-bottom:14px}
  #swatch h2{font-size:26px}
+ #play2{right:8px;bottom:6px}
 }
 @media(orientation:landscape) and (max-height:520px) and (max-width:620px){
  nav button{padding:0 6px;font-size:14px}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 9px}
@@ -101,7 +106,7 @@ body.bare aside,body.bare nav{display:none}
 </style></head><body>
 <header><h1>Knitting teacher</h1><nav id="nav" aria-label="Lessons"></nav></header>
 <button id="menu" aria-expanded="true" aria-controls="panel">Hide menu</button>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D view of the needles and yarn. Left and right arrow keys move through the stitch, space plays it."></canvas><div id="tags"></div><div id="wait">Winding the yarn…</div><div id="views"></div></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D view of the needles and yarn. Left and right arrow keys move through the stitch, space plays it."></canvas><div id="tags"></div><div id="wait">Winding the yarn…</div><div id="views"></div><button class="btn main" id="play2"></button></div>
 <aside id="panel">
  <section id="lesson" style="display:contents">
   <p id="intro"></p>
