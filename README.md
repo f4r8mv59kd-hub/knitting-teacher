@@ -8,3 +8,5 @@ A static site with no build step. Open `index.html` through any local web server
 - `app.js`: lessons and controls
 - `geometry.js`: 3D yarn and needle shapes
 - `icon.jpg`: site icon
+
+Netlify publishes the `main` branch, so a change pushed there updates the live site.
