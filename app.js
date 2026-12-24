@@ -109,7 +109,7 @@ const v3 = new THREE.Vector3(), scr = p => { v3.set(...p); world.localToWorld(v3
 /* ---------- a frame ---------- */
 let P = null;
 const legs = () => lesson === 'off' && step === 0 ? 4 : 1, leg = () => { const n = legs(), i = Math.min(n - 1, Math.floor(u * n + 1e-6)); return [i / n, (i + 1) / n]; };
-const tags = {}; const tag = (id, text, p, cls = '', dx = 0, dy = 0) => { let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); $('tags').append(e); } e.className = 'tag ' + cls; if (e.textContent !== text) e.textContent = text; e.hidden = !p; if (!p) return; const [x, y] = scr(p), w = e.offsetWidth, W = stage.clientWidth, H = stage.clientHeight; e.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x - w / 2 + dx))}px,${Math.max(70, Math.min(H - 70, y - 13 + dy))}px)`; };
+const tags = {}; const tag = (id, text, p, cls = '', dx = 0, dy = 0) => { let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); $('tags').append(e); } e.className = 'tag ' + cls; if (e.textContent !== text) e.textContent = text; e.hidden = !p; if (!p) return; const [x, y] = scr(p), w = e.offsetWidth, W = stage.clientWidth, H = stage.clientHeight, edge = H < 420 ? 50 : 70; e.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x - w / 2 + dx))}px,${Math.max(edge, Math.min(H - edge, y - 13 + dy))}px)`; };
 function draw() {
   const fab = lesson === 'fabric'; world.visible = !fab; fabric.visible = fab; world.scale.x = left ? -1 : 1; world.updateMatrixWorld(); lens();
   if (fab) { for (const i in tags) tags[i].hidden = true; gl.render(scene, cam); return; }
@@ -124,7 +124,7 @@ function draw() {
   tag('l', word('{L} needle').replace(/^./, c => c.toUpperCase()), clear(P.L ? Knit.axis(P.L, away + 1.1) : null), '', 0, -34);
   tag('r', word('{R} needle').replace(/^./, c => c.toUpperCase()), clear(P.L ? Knit.axis(P.Rn, away + (step ? 1.4 : .4)) : Knit.axis(P.Rn, away + 1)), '', 0, -34);
   const s = LESSONS[lesson].steps[step], idle = !playing && !drag && !finished;
-  tag('go', u < .02 ? 'Drag me' : 'Keep going', idle ? P.handle : null, 'go', 0, -40);
+  tag('go', (bare ? s[0] + ': ' : '') + (u < .02 ? (bare ? 'drag me' : 'Drag me') : (bare ? 'keep going' : 'Keep going')), idle ? P.handle : null, 'go', 0, -40);
   gl.render(scene, cam);
 }
 const word = t => t.replace(/\{(R|L|r|l|cc)\}/g, (_, c) => c === 'cc' ? (left ? 'clockwise' : 'counterclockwise') : ((c === 'R' || c === 'r') !== left) ? 'right' : 'left');
@@ -135,7 +135,8 @@ const choose = (box, opts, get, set) => { opts.forEach(([t, v], i) => { const b 
 choose('speed', [['Slow', .5], ['Steady', 1], ['Fast', 2.2]], () => speed, v => { speed = v; store.set('speed', v); });
 choose('keep', [['One step', false], ['Whole row', true]], () => keep, v => { keep = v; store.set('keep', v); });
 choose('hand', [['Right-handed', false], ['Left-handed', true]], () => left, v => { if (left !== v) yaw = -yaw; left = v; store.set('left', v); panel(); dirty = true; });
-let viewMark;
+let viewMark, bare = false;
+$('menu').onclick = () => { bare = !bare; document.body.classList.toggle('bare', bare); $('menu').textContent = bare ? 'Show menu' : 'Hide menu'; $('menu').setAttribute('aria-expanded', !bare); dirty = true; };
 function views() { const set = lesson === 'fabric' ? SW : VIEWS; $('views').innerHTML = Object.keys(set).map((n, i) => `<button id="view${i}">${n}</button>`).join(''); Object.values(set).forEach((v, i) => $('view' + i).onclick = () => { goal = [left && lesson !== 'fabric' ? -v[0] : v[0], v[1]]; zoom = 1; if (calm) { [yaw, pitch] = goal; goal = null; } dirty = true; }); }
 function panel() {
   const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === lesson); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; if (fab) return;

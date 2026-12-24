@@ -16,7 +16,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(320px,390px);overflow:hidden}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;height:100dvh;background:var(--ground);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(320px,390px);overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 h1,h2,.word{font-family:"Bagel Fat One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
@@ -35,7 +36,7 @@ canvas.grab{cursor:grabbing}canvas.hand{cursor:pointer}
 #views{position:absolute;left:14px;bottom:12px;display:flex;flex-wrap:wrap;gap:0 2px}
 #views button{min-height:44px;padding:0 10px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:transparent}
 #views button:hover,#views button[aria-pressed=true]{text-decoration-color:var(--red)}
-aside{grid-area:1/2/3/3;background:var(--panel);color:var(--on);padding:22px 24px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+aside{grid-area:1/2/3/3;background:var(--panel);color:var(--on);padding:68px 24px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
 #intro{margin:0;color:var(--soft)}
 #steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .word{display:block;width:100%;min-height:44px;text-align:left;font-size:34px;color:var(--soft);position:relative;padding:4px 0 13px}
@@ -63,20 +64,45 @@ details{border-top:2px solid var(--line);padding-top:10px}summary{min-height:34p
 .pats{display:flex;flex-wrap:wrap;gap:6px}.pats .btn{padding:0 14px}.pats .btn[aria-pressed=true]{background:var(--on);color:#2f1034}
 #swatch h2{font-size:34px}#swatch{display:grid;gap:14px}#about{margin:0}
 [hidden]{display:none!important}
+#menu{position:fixed;top:12px;right:16px;z-index:3;min-height:44px;padding:0 16px;border-radius:22px;font-weight:700;background:var(--panel);color:var(--on);box-shadow:inset 0 0 0 2px var(--line)}
+body.bare{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+body.bare aside,body.bare nav{display:none}
 #wait{position:absolute;inset:0;display:grid;place-content:center;font-weight:700}
-@media(max-width:860px){
+@media(max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:521px){
  body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
  header{padding:10px 16px 0}h1{font-size:22px}nav button{padding:0 9px}nav{margin-left:-9px}
  #stage{grid-area:1/1/3/2}aside{grid-area:3/1;max-height:46vh;padding:12px 16px 14px;gap:10px}
  #steps{display:flex;justify-content:space-between;gap:10px}#steps li{flex:none}
  .word,li[aria-current] .word{font-size:clamp(20px,5.6vw,34px)}
  #intro{display:none}#tip{margin:4px 0 0}#say{margin:0}
- #views{left:6px;bottom:4px}
+ #views{left:6px;bottom:4px}#views button{padding:0 7px}
+ #menu{top:3px;right:10px;min-height:36px;padding:0 14px;font-size:15px}
+}
+/* a phone on its side: lesson beside the needles, with the buttons always in reach */
+@media(orientation:landscape) and (max-height:520px){
+ body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(250px,38vw,330px)}
+ header{padding:4px 8px 0}h1{display:none}
+ nav{margin:0;flex-wrap:nowrap}nav button{padding:0 9px;font-size:15px;white-space:nowrap}
+ #views{left:4px;bottom:0;flex-wrap:nowrap}#views button{padding:0 7px;font-size:14px;white-space:nowrap}
+ aside{padding:52px 14px 0;gap:8px}
+ #menu{top:4px;right:8px;min-height:40px;padding:0 14px;font-size:15px}
+ #intro{display:none}
+ #steps{display:flex;flex:none;justify-content:space-between;gap:8px}#steps li{flex:none}
+ .word,li[aria-current] .word{font-size:20px;padding:4px 0 11px}
+ #say{margin:0;font-size:15px;line-height:1.35}#tip{margin:6px 0 0;font-size:14px;line-height:1.35}
+ #lesson .row{position:sticky;bottom:0;flex-wrap:nowrap;padding:6px 0 8px;background:var(--panel);z-index:1}
+ #lesson .btn{min-height:44px;padding:0 12px;white-space:nowrap}#lesson .btn.main{flex:1 1 auto}
+ #more,#rows{padding-bottom:14px}
+ #swatch h2{font-size:26px}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:620px){
+ nav button{padding:0 6px;font-size:14px}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 9px}
 }
 </style></head><body>
 <header><h1>Knitting teacher</h1><nav id="nav" aria-label="Lessons"></nav></header>
+<button id="menu" aria-expanded="true" aria-controls="panel">Hide menu</button>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D view of the needles and yarn. Left and right arrow keys move through the stitch, space plays it."></canvas><div id="tags"></div><div id="wait">Winding the yarn…</div><div id="views"></div></div>
-<aside>
+<aside id="panel">
  <section id="lesson" style="display:contents">
   <p id="intro"></p>
   <ol id="steps"></ol>
