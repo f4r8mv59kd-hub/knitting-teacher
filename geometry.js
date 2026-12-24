@@ -1,0 +1,279 @@
+// Where every needle and every bit of yarn is, for any moment of any lesson.
+// Units: one stitch is 1 wide. x right, y up, z towards the knitter. Nothing here draws.
+(function (root) {
+const rY = .1, rN = .18, N = 7, R = 5, H = .52, ROW = .68, DZ = .16, A = .17, YT = -1.1, XW = 1.35, S0 = 1.15, LW = .8, TIP = .8;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]), norm = a => mul(a, 1 / (len(a) || 1));
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const num = (a, b, t) => a + (b - a) * t, clamp = t => t < 0 ? 0 : t > 1 ? 1 : t, ez = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const seg = (u, a, b) => ez((u - a) / (b - a)), rad = d => d * Math.PI / 180;
+
+// Smooth curve through keyframes [time, value, value...]
+function track(u, ks, j) {
+  if (u <= ks[0][0]) return ks[0][j]; const n = ks.length - 1; if (u >= ks[n][0]) return ks[n][j];
+  let i = 0; while (u > ks[i + 1][0]) i++;
+  const a = ks[i], b = ks[i + 1], d = b[0] - a[0], t = (u - a[0]) / d, slope = q => q <= 0 || q >= n ? [0, 0, 0] : mul(sub(ks[q + 1][j], ks[q - 1][j]), 1 / (ks[q + 1][0] - ks[q - 1][0]));
+  const m = mul(slope(i), d), k = mul(slope(i + 1), d), t2 = t * t, t3 = t2 * t;
+  return add(add(mul(a[j], 2 * t3 - 3 * t2 + 1), mul(m, t3 - 2 * t2 + t)), add(mul(b[j], 3 * t2 - 2 * t3), mul(k, t3 - t2)));
+}
+// Needles: T is the point, D runs from the knob to the point
+const needle = (T, D, left) => { D = norm(D); const X = left ? D : mul(D, -1), U = norm(sub([0, 1, 0], mul(X, X[1]))); return { T, D, left: !!left, X, U, F: cross(X, U) }; };
+const thick = s => s < 0 ? .04 : s < TIP ? num(.045, rN, Math.sin(Math.PI / 2 * s / TIP)) : rN;
+const axis = (n, s) => sub(n.T, mul(n.D, s));
+const at = (n, s, l) => add(axis(n, s), add(mul(n.X, l[0]), add(mul(n.U, l[1]), mul(n.F, l[2]))));
+const around = (n, s, deg, extra = 0) => { const r = thick(s) + rY + extra, a = rad(deg); return at(n, s, [0, Math.sin(a) * r, Math.cos(a) * r]); };
+const keyed = (u, ks, left) => needle(track(u, ks, 1), track(u, ks, 2), left);
+
+// A loop sitting on a needle, control points 5 to 11
+const HEAD = [[.2, -.28, .26], [.14, 0, .285], [.08, .2, .2], [0, .285, 0], [-.08, .2, -.2], [-.14, 0, -.285], [-.2, -.28, -.26]];
+const TWO = 2 * Math.PI;
+// One finished stitch, control point i of 0..16, right foot to left foot. lo / up: 1 knit, -1 purl (this stitch, the one above it)
+function loop(x, gr, gl, y, i, lo, up, sideR, sideL) {
+  const t = i * Math.PI / 8, q = t <= Math.PI ? t : TWO - t, w = ez((q / Math.PI - .3) / .4);
+  let s = num(lo, up, w); if (i === 0) s = (lo + (sideR ?? lo)) / 2; if (i === 16) s = (lo + (sideL ?? lo)) / 2;
+  let px = x + .5 - t / TWO - A * Math.sin(2 * t);
+  if (i === 0) px = x + gr; if (i === 16) px = x - gl; if (i === 1) px += (gr - .5) * .4; if (i === 15) px -= (gl - .5) * .4;
+  return [px, y + H * (1 - Math.cos(t)), -DZ * Math.cos(2 * t) * s];
+}
+
+function catmull(C, sub_) {
+  const n = C.length, out = new Float32Array(((n - 1) * sub_ + 1) * 3); let o = 0;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = C[i ? i - 1 : 0], p1 = C[i], p2 = C[i + 1], p3 = C[i + 2 < n ? i + 2 : n - 1];
+    const d1 = Math.max(Math.sqrt(len(sub(p1, p0))), .05), d2 = Math.max(Math.sqrt(len(sub(p2, p1))), .05), d3 = Math.max(Math.sqrt(len(sub(p3, p2))), .05);
+    const m1 = [0, 0, 0], m2 = [0, 0, 0];
+    for (let a = 0; a < 3; a++) {
+      m1[a] = d2 * ((p1[a] - p0[a]) / d1 - (p2[a] - p0[a]) / (d1 + d2) + (p2[a] - p1[a]) / d2);
+      m2[a] = d2 * ((p2[a] - p1[a]) / d2 - (p3[a] - p1[a]) / (d2 + d3) + (p3[a] - p2[a]) / d3);
+    }
+    for (let j = 0; j < sub_; j++) { const t = j / sub_, t2 = t * t, t3 = t2 * t, a = 2 * t3 - 3 * t2 + 1, b = t3 - 2 * t2 + t, c = 3 * t2 - 2 * t3, d = t3 - t2;
+      for (let q = 0; q < 3; q++) out[o++] = a * p1[q] + b * m1[q] + c * p2[q] + d * m2[q]; }
+  }
+  for (let q = 0; q < 3; q++) out[o++] = C[n - 1][q];
+  return out;
+}
+
+// Let yarn settle: it evens itself out, stays off the needles and off other yarn. Same input, same result.
+function settle(parts, needles, rounds) {
+  for (let r = 0; r < rounds; r++) {
+    for (const { P, a, b, w } of parts) {
+      let lx = P[a * 3 - 3], ly = P[a * 3 - 2], lz = P[a * 3 - 1];
+      for (let i = a; i <= b; i++) { const o = i * 3, k = .45 * w, x = P[o], y = P[o + 1], z = P[o + 2];
+        P[o] += ((lx + P[o + 3]) / 2 - x) * k; P[o + 1] += ((ly + P[o + 4]) / 2 - y) * k; P[o + 2] += ((lz + P[o + 5]) / 2 - z) * k; lx = x; ly = y; lz = z; }
+      for (const n of needles) for (let i = a; i <= b; i++) {
+        const o = i * 3, e = Math.min(1, (i - a + 1) / 4, (b - i + 1) / 4), dx = P[o] - n.T[0], dy = P[o + 1] - n.T[1], dz = P[o + 2] - n.T[2], s = -(dx * n.D[0] + dy * n.D[1] + dz * n.D[2]), c = Math.max(s, 0);
+        const ex = dx + n.D[0] * c, ey = dy + n.D[1] * c, ez_ = dz + n.D[2] * c, d = Math.hypot(ex, ey, ez_) || 1e-6, need = thick(s) + rY;
+        if (d < need) { const f = (need - d) / d * e; P[o] += ex * f; P[o + 1] += ey * f; P[o + 2] += ez_ * f; }
+      }
+    }
+    if (parts.length > 1 && r > 3) { const p = parts[0], q = parts[1], need = 2 * rY;
+      for (let i = p.a; i <= p.b; i++) for (let j = q.a; j <= q.b; j++) { const a = i * 3, b = j * 3, x = p.P[a] - q.P[b], y = p.P[a + 1] - q.P[b + 1], z = p.P[a + 2] - q.P[b + 2], d2 = x * x + y * y + z * z;
+        if (d2 < need * need) { const d = Math.sqrt(d2) || 1e-6, f = (need - d) / d * .25; p.P[a] += x * f * p.w; p.P[a + 1] += y * f * p.w; p.P[a + 2] += z * f * p.w; q.P[b] -= x * f * q.w; q.P[b + 1] -= y * f * q.w; q.P[b + 2] -= z * f * q.w; } } }
+  }
+}
+
+// The whole piece of knitting. o: X column places, L and Rn needles, k stitches already on the right (or cast off),
+// sR place on the right needle, S 1 or -1, bound how many are cast off, old and fresh: the stitch being worked
+function assemble(o) {
+  const { X, L, Rn, k, sR, S, bound = 0 } = o, SUB = 5;
+  const y0 = YT - (R - 1) * ROW, gapR = c => c ? (X[c - 1] - X[c]) / 2 : .5, gapL = c => c < N - 1 ? (X[c] - X[c + 1]) / 2 : .5;
+  // how far each part of the fabric is pulled out of flat by the needles, easing off downwards
+  const Vs = Array.from({ length: R + 1 }, () => []), flatHead = YT + ROW + LW;
+  const onR = c => sub(axis(Rn, sR(c)), [X[c], flatHead, 0]);
+  const under = c => add(onR(c), [0, -.04, -.12]); // the closed edge hangs just under the needle
+  for (let c = 0; c < N; c++) Vs[R][c] = c < bound ? under(c) : c < k ? onR(c) : [0, 0, 0];
+  if (o.drop) Vs[R][k - 2] = mix(Vs[R][k - 2], under(k - 2), o.drop);
+  if (k < N) { const base = mul(Vs[R][k - 1], .35); Vs[R][k] = o.vk ? mix(base, onR(k), o.vk) : base; if (o.vk && k + 1 < N) Vs[R][k + 1] = mul(Vs[R][k], .35 * o.vk); }
+  const blur = (v, c) => mul(add(add(mul(v[Math.max(c - 1, 0)], .25), mul(v[c], .5)), mul(v[Math.min(c + 1, N - 1)], .25)), .8);
+  for (let r = R - 1; r >= 0; r--) for (let c = 0; c < N; c++) {
+    let v = blur(Vs[r + 1], c);
+    if (r === R - 1 && c >= k) { const s = (L.T[0] - X[c]) / L.D[0], live = mul(sub(axis(L, s), [X[c], 0, 0]), 1); if (c === k && o.pull) live[1] -= o.pull; v = c === k ? mix(live, v, o.free || 0) : live; }
+    Vs[r][c] = v;
+  }
+  const field = p => {
+    const l = Math.min(Math.max((p[1] - y0) / ROW, 0), R), r = Math.min(Math.floor(l), R - 1), f = l - r; let c = 0; while (c < N - 2 && p[0] < X[c + 1]) c++;
+    const g = clamp((X[c] - p[0]) / (X[c] - X[c + 1])), v = mix(mix(Vs[r][c], Vs[r][c + 1], g), mix(Vs[r + 1][c], Vs[r + 1][c + 1], g), f); return add(p, v);
+  };
+  const flat = (c, r, i, up = S) => loop(X[c], gapR(c), gapL(c), y0 + r * ROW, i, S, up);
+  const onNeedle = (c, r, n, s) => { const P = []; for (let i = 0; i <= 16; i++) P[i] = i >= 5 && i <= 11 ? at(n, s, HEAD[i - 5]) : field(flat(c, r, i));
+    P[4] = mix(P[3], P[5], .5); P[12] = mix(P[13], P[11], .5); return P; };
+  const worked = c => onNeedle(c, R, Rn, sR(c));
+  const cast = c => { const P = [], a = X[c], b = c < N - 1 ? X[c + 1] : a - 1, y = y0 + R * ROW; for (let i = 0; i <= 16; i++) P[i] = field(flat(c, R, i));
+    const Q = [[a + .1, .42, .13], [b + .5, .42, .27], [b + .12, .36, .33], [b - .25, .34, .24], [b - .37, .34, 0], [b - .25, .34, -.24], [b + .12, .36, -.33], [b + .5, .42, -.24], [a - .05, .42, -.06]];
+    Q.forEach((q, i) => P[i + 4] = field([q[0], y + q[1], q[2]])); return P; };
+  const strands = [], parts = [], g = { field, flat, onNeedle, worked, cast, gapL, gapR, X, yR: y0 + R * ROW };
+  // earlier rows, one long piece of yarn going to and fro
+  let C = [], mark = 0;
+  for (let r = 0; r < R; r++) { let row = [];
+    for (let c = 0; c < N; c++) { let P;
+      if (r < R - 1 || c < k) P = Array.from({ length: 17 }, (_, i) => field(flat(c, r, i)));
+      else P = onNeedle(c, r, L, (L.T[0] - X[c]) / L.D[0]);
+      if (r === R - 1 && c === k && o.old) { P = o.old(P, g); mark = row.length; }
+      row.push(...(c < N - 1 ? P.slice(0, 16) : P)); }
+    if ((R - 1 - r) % 2 === 0) { if (r === R - 1) mark = row.length - 1 - mark; row.reverse(); if (r === R - 1) mark += C.length; }
+    C.push(...row); }
+  const old = catmull(C, SUB); if (o.old && o.oldW > 0) parts.push({ P: old, a: (mark - 13) * SUB, b: (mark - 3) * SUB, w: o.oldW });
+  strands.push({ P: old, kind: 'old', mark: o.old ? [(mark - 16) * SUB, mark * SUB] : null });
+  // the row being made
+  C = [field(flat(0, R - 1, 0)), ]; let first = 0;
+  for (let c = 0; c < k; c++) C.push(...(c < bound ? cast(c) : (o.lift && c === o.lift.c) ? o.lift.fn(worked(c), g) : worked(c)).slice(0, 16));
+  if (o.lift) first = 1 + 16 * o.lift.c;
+  const start = C.length, J = field([X[k - 1] - (k < N ? gapL(k - 1) : .5), g.yR, -DZ * S]);
+  const fresh = o.fresh(J, g); C.push(J, ...fresh.pts, ...fresh.tail);
+  const nu = catmull(C, SUB); if (fresh.w > 0) parts.push({ P: nu, a: (start + 1) * SUB, b: (start + fresh.pts.length - 1) * SUB, w: fresh.w });
+  if (o.lift) parts.push({ P: nu, a: (first + 3) * SUB, b: (first + 13) * SUB, w: o.lift.w });
+  strands.push({ P: nu, kind: 'new', mark: o.lift ? [first * SUB, (first + 16) * SUB] : [start * SUB, (start + 16) * SUB] });
+  settle(parts, [L, Rn], 14);
+  return { L, Rn, strands, g, fresh, sub: SUB, start };
+}
+
+const LREST = needle([1.15, 0, 0], [1, 0, 0], true);
+const KNIT = (() => { const D = norm([-.78, .38, -.5]), H0 = [0, -.8, .3], T1 = add(H0, mul(D, 2.25)), T0 = [.75, .05, .6], D0 = norm([-.97, .17, -.17]), T3 = [-.3, .12, .85], D3 = norm([-.93, .3, -.2]);
+  return { S: 1, T0, D0, H0, D, cs: .7,
+    keys: [
+      [[0, T0, D0], [.36, [.25, -.72, .92], D], [.55, H0, D], [1, T1, D]],
+      [[0, T1, D], [1, T1, D]],
+      [[0, T1, D], [.5, add(H0, mul(D, .1)), D], [.68, [.12, -.62, .82], norm([-.86, .34, -.35])], [1, T3, D3]],
+      [[0, T3, D3], [.5, [1.1, .3, .95], D3], [1, T0, D0]]],
+    sF: [[S0, 3.3], [3.3, 3.3], [3.3, 1.75], [1.75, S0 + 1]],
+    open: [[.3, -.86, 0], [.34, -.42, .2], [.28, 0, .3], [.14, .22, .2], [0, .29, 0], [-.14, .22, -.2], [-.24, -.02, -.29], [-.3, -.33, 0], [-.36, -.68, .4]], open13: [-.3, -1.0, .2],
+    ease: [[.32, -.8, .0], [.32, -.42, .2], [.24, 0, .3], [.12, .22, .2], [0, .29, 0], [-.12, .22, -.2], [-.22, -.02, -.29], [-.3, -.4, -.22], [-.33, -.8, 0]],
+    phi: [225, 480], phi2: [330, 570], HR: [.1, -.8, .02], HL: [-.1, -.8, .02], BR: [.2, -.86, -.24], BL: [-.12, -.82, -.28],
+    pass: (T, D) => 1 - ez((dot(sub(T, [0, -.8, .3]), norm([-.78, .38, -.5])) - .3) / .7),
+    G: [[0, [1.7, -.75, -1.5]], [.22, [-.7, -.9, -1.9]], [.42, [-2.5, -.25, -1.5]], [.62, [-2.0, 1.25, -.5]], [.8, [-.2, 1.35, -.3]], [1, [1.9, .2, -1.5]]],
+    G2: [[0, [1.9, .2, -1.5]], [.6, [1.5, -.5, -1.5]], [1, [1.6, -.7, -1.5]]],
+    tail: [[2.7, -1.7, -2.1], [3.6, -2.9, -2.3], [4.3, -3.3, -2.3]] }; })();
+const PURL = (() => { const D = norm([-.82, .5, .28]), H0 = [0, -.05, .42], T1 = add(H0, mul(D, 1.65)), T0 = [.95, -.5, .3], D0 = norm([-.97, .2, -.08]), T3 = [-.3, .1, -.8], D3 = norm([-.92, .36, .1]);
+  return { S: -1, T0, D0, H0, D, cs: .65,
+    keys: [
+      [[0, T0, D0], [.3, [.7, -.5, .22], norm([-.88, .42, .14])], [.5, [.2, -.2, .36], D], [1, T1, D]],
+      [[0, T1, D], [1, T1, D]],
+      [[0, T1, D], [.45, [.45, -.42, .22], D], [.7, [.42, -.62, -.5], norm([-.88, .42, .1])], [1, T3, D3]],
+      [[0, T3, D3], [.5, [1.2, .15, -.7], D3], [.75, [1.55, -.3, -.15], D0], [1, T0, D0]]],
+    sF: [[S0, 2.7], [2.7, 2.7], [2.7, 1.75], [1.75, S0 + 1]],
+    open: [[.26, -.76, .36], [.28, -.36, .64], [.22, .05, .74], [.12, .32, .55], [0, .36, .15], [-.08, .24, -.16], [-.15, 0, -.285], [-.2, -.36, -.22], [-.24, -.74, 0]], open13: [-.2, -.98, .05],
+    ease: [[.32, -.78, .12], [.32, -.42, .24], [.24, 0, .3], [.12, .22, .2], [0, .29, 0], [-.12, .22, -.2], [-.22, -.02, -.29], [-.3, -.4, -.22], [-.33, -.8, -.05]],
+    phi: [-20, 285], phi2: [-30, 210], HR: [.1, -.68, .02], HL: [-.1, -.68, .02], BR: [.16, -.86, .3], BL: [-.12, -.84, .34],
+    pass: (T, D) => ez((T[0] - D[0] * .65 + .25) / .8),
+    G: [[0, [1.7, -1.1, 1.6]], [.2, [.3, .6, 2.1]], [.4, [-.7, 1.9, 1.1]], [.6, [-1.9, 1.3, -.1]], [.78, [-1.9, -.4, .9]], [1, [1.3, -1.25, 1.9]]],
+    G2: [[0, [1.3, -1.25, 1.9]], [.6, [1.5, -1.2, 1.7]], [1, [1.6, -1.1, 1.6]]],
+    tail: [[2.5, -2.0, 1.9], [3.3, -3.1, 1.8], [3.9, -3.3, 1.7]] }; })();
+
+// a little slack between two points
+const hang = (a, b, w) => [.15, .35, .55, .78].map(t => { const p = mix(a, b, t); p[1] -= .5 * t * (1 - t) * w; return p; });
+// the ball rolls aside as the finished side grows, so it never sits behind the fabric
+const away = (k, bound) => (k - 2) * 1.05 + (bound ? .6 : 0), shift = (T, d) => T.map((p, i) => [p[0] + d * (i + 1) / T.length, p[1], p[2]]);
+function stitch(M, k, step, u, bound = 0) {
+  const e1 = step === 3 ? seg(u, 0, .6) : 0, e2 = step === 3 ? seg(u, .35, .95) : 0, X = [];
+  for (let c = 0; c < N; c++) X[c] = c < k ? XW + k - 1 - c + e1 : c === k ? XW * e1 : -(c - k) + e2;
+  const Rn = keyed(u, M.keys[step]), f = M.sF[step], sf = num(f[0], f[1], step === 3 ? seg(u, 0, 1) : step === 2 ? seg(u, .1, .8) : seg(u, .2, 1)), fin = step === 3 ? seg(u, .3, 1) : 0;
+  const cs = num(M.cs, S0, fin), sR = c => c === k ? cs : sf + k - 1 - c, set = step === 3 ? seg(u, .48, .95) : 0;
+  const mid = step === 0 ? seg(u, .1, .62) : 1, relaxOpen = step < 2 ? 0 : step === 2 ? seg(u, .45, .9) : 1;
+  const old = (P, g) => { const Q = P.slice(), off = [X[k], 0, 0];
+    for (let i = 4; i <= 12; i++) { const t = add(mix(M.open[i - 4], M.ease[i - 4], relaxOpen), off); Q[i] = mix(mix(P[i], t, mid), g.field(g.flat(k, R - 1, i)), set); }
+    Q[13] = mix(P[13], add(M.open13, off), mid * (1 - relaxOpen)); return Q; };
+  const fresh = (J, g) => {
+    const G = track(step === 1 ? u : step === 0 ? 0 : step === 2 ? 1 : u, step === 3 ? M.G2 : M.G, 1), pts = [];
+    // the loose yarn follows the hand round the outside of the needle tip
+    const trail = mix(G, M.tail[0], .4); if (step === 1 && M.S < 0) { const w = Math.sin(Math.PI * u); trail[1] += .3 * w; trail[2] += 1.5 * w; trail[0] -= .6 * w; }
+    const line = i => { const t = i / 17, p = mix(J, G, t); p[1] -= .5 * t * (1 - t); p[2] -= M.S * 1.1 * t * (1 - t) * (1 - t); return p; };
+    if (step === 0) for (let i = 1; i <= 16; i++) pts.push(line(i));
+    else {
+      const off = [X[k], 0, 0], grow = step === 1 ? seg(u, .12, .95) : 1, hold = step === 1 ? seg(u, 0, .3) : 1, turn = step < 2 ? 0 : step === 2 ? seg(u, .25, .95) : 1;
+      const a = num(M.phi[0], M.phi2[0], turn), b = num(num(M.phi[0], M.phi[1], grow), M.phi2[1], turn), pass = step < 2 ? 0 : step === 3 ? 1 : u > .55 ? 1 : M.pass(Rn.T, Rn.D);
+      const con = i => around(Rn, cs - (i - 8) * .035, num(a, b, clamp((i - 4) / 8)), step === 1 ? .12 * (1 - grow) : 0), Q = [];
+      for (let i = 4; i <= 12; i++) Q[i] = con(i);
+      if (pass > 0) { Q[4] = mix(Q[4], add(M.HR, off), pass); Q[12] = mix(Q[12], add(M.HL, off), pass); }
+      for (let i = 1; i <= 3; i++) { const q = mix(J, Q[4], i / 4); q[2] -= M.S * [0, .22, .28, .18][i]; Q[i] = mix(q, mix(J, add(M.BR, off), i / 3), pass); }
+      for (let i = 13; i <= 16; i++) Q[i] = mix(mix(Q[12], G, (i - 12) / 5), i === 13 ? add(M.BL, off) : mix(add(M.BL, off), G, (i - 13) / 4), pass);
+      if (hold < 1) for (let i = 1; i <= 16; i++) Q[i] = mix(line(i), Q[i], hold);
+      if (fin > 0) { const W = g.worked(k), G0 = track(1, M.G2, 1); for (let i = 1; i <= 16; i++) Q[i] = mix(Q[i], W[i], fin); }
+      for (let i = 1; i <= 16; i++) pts.push(Q[i]);
+    }
+    return { pts, tail: [...hang(pts[15], G, fin), G, trail, ...shift(M.tail, away(k + e1, bound))], w: 1 - fin, G };
+  };
+  const o = { X, L: LREST, Rn, k, sR, S: M.S, bound, old, oldW: Math.min(mid, 1 - set), fresh, pull: .15 * mid * (1 - set), vk: fin, free: set };
+  const r = assemble(o); r.handle = step === 1 ? r.fresh.G : Rn.T; r.at = { k, X }; r.ballX = away(k + e1, bound); return r;
+}
+
+// Casting off: with two on the right needle, lift the first over the second
+const BO = (() => { const Tb = [.55, .3, -.25], Db = norm([-.96, .25, -.1]);
+  return { right: [[0, KNIT.T0, KNIT.D0], [1, Tb, Db]], back: [[0, Tb, Db], [1, KNIT.T0, KNIT.D0]],
+    left: [
+      [[0, [1.15, 0, 0], [1, 0, 0]], [.16, [.75, -.05, .5], [.99, -.05, 0]], [.4, [1.1, -.12, 1.0], [.98, -.1, -.08]], [.68, [1.72, -.2, .56], [.98, -.03, -.16]], [1, [2.45, -.1, .27], [.995, 0, -.08]]],
+      [[0, [2.45, -.1, .27], [.995, 0, -.08]], [.35, [2.35, .8, .3], [.93, .36, -.02]], [.65, [1.55, 1.12, .2], [.87, .48, 0]], [1, [.72, .85, .1], [.83, .55, 0]]],
+      [[0, [.72, .85, .1], [.83, .55, 0]], [.35, [.25, .62, .15], [.88, .45, 0]], [1, [1.15, 0, 0], [1, 0, 0]]]],
+    open: [[.1, -.75, .3], [.15, -.4, .58], [.1, -.05, .62], [.05, .25, .45], [0, .3, .1], [-.05, .2, -.25], [-.1, -.05, -.4], [-.12, -.4, -.35], [-.05, -.75, -.15]] }; })();
+function castOff(k, step, u) {
+  if (step === 0) { const t = Math.min(u * 4, 3.9999), s = Math.floor(t); return Object.assign(stitch(KNIT, k, s, t - s, k - 1), { sub4: s }); }
+  const K = k + 1, i = step - 1, e = step === 1 ? seg(u, 0, .8) : step === 2 ? 1 : 1 - seg(u, .35, 1), done = step === 3 ? seg(u, .1, .8) : 0, X = [];
+  const L = keyed(u, BO.left[i], true), back = .55 * e;
+  for (let c = 0; c < N; c++) X[c] = c < K ? XW + K - 1 - c : -(c - K) - back;
+  const Rn = step === 1 ? keyed(seg(u, 0, .75), BO.right) : step === 2 ? keyed(1, BO.right) : keyed(seg(u, .35, 1), BO.back);
+  const sB = num(S0, .8, e), sA = step === 3 ? num(1.5, S0 + 1, 1 - e) : num(S0 + 1, 1.5, e), sR = c => c === k ? sB : sA + k - 1 - c;
+  const inn = step === 1 ? seg(u, .3, 1) : 1, carry = step === 1 ? 0 : step === 2 ? seg(u, 0, .4) : 1;
+  const fn = (W, g) => { const Q = W.slice(), a = axis(Rn, sA), foot = g.field([X[k - 1], g.yR + .3, 0]);
+    let C = at(L, .4, [-.2, .2, 0]); if (step === 3) C = track(u, [[0, C], [.3, [.2, .25, -.05]], [.55, [.45, -.25, -.1]], [.8, g.field([X[k] - .37, g.yR + .34, 0])]], 1);
+    const mids = step === 3 ? seg(u, .2, .8) : 0, F = g.cast(k - 1);
+    for (let j = 4; j <= 12; j++) { const open = add(a, BO.open[j - 4]), q = Math.abs(j - 8), side = j < 8 ? 1 : -1;
+      const t = [0, .06, .3, .58, .82][q], z = [0, .24, .36, .34, .16][q], ring = mix(C, foot, t); ring[2] += side * z; if (q === 1) ring[1] += .02;
+      Q[j] = mix(mix(mix(W[j], open, inn), ring, carry), F[j], mids); }
+    if (done > 0) for (let j = 0; j <= 16; j++) if (j < 4 || j > 12) Q[j] = mix(Q[j], F[j], done);
+    return Q; };
+  const settledBound = step === 3 && u >= .999 ? k : k - 1;
+  const fresh = (J, g) => { const G = track(1, KNIT.G2, 1), pts = []; for (let j = 1; j <= 16; j++) { const t = j / 17, p = mix(J, G, t); p[1] -= .5 * t * (1 - t); p[2] -= 1.1 * t * (1 - t) * (1 - t); pts.push(p); } return { pts, tail: [...hang(pts[15], G, 0), G, mix(G, KNIT.tail[0], .4), ...shift(KNIT.tail, away(k + 1, k - 1))], w: .4, G }; };
+  const r = assemble({ X, L, Rn, k: K, sR, S: 1, bound: k - 1, fresh, drop: done, lift: { c: k - 1, fn, w: Math.max(0, Math.min(inn, 1 - mids_(step, u))) } });
+  r.handle = L.T; r.at = { k, X }; r.ballX = away(k + 1, k - 1); return r;
+}
+const mids_ = (step, u) => step === 3 ? seg(u, .2, .8) : 0;
+
+// Casting on with thumb loops: k loops already on, one being made
+const CO = { T: [-.55, .1, 0], D: norm([-1, .1, 0]), gap: .62 };
+function castOn(k, step, u) {
+  const n = needle(CO.T, CO.D), slide = step === 2 ? seg(u, .25, 1) : 0, sOf = c => 1.25 + (k - 1 - c + slide) * CO.gap, C = [];
+  const base = c => axis(n, sOf(c));
+  // coil in its own plane: goes up at the back, over, down in front, crosses its own start
+  const coil = (cen, X, U, F, r, spread, drop) => { const P = [];
+    for (let i = 0; i <= 12; i++) { const a = num(-60, -300, i / 12), t = i / 12, wob = num(-.5, .5, t) * spread; const ca = Math.cos(rad(a + 180)), sa = Math.sin(rad(a + 180));
+      P.push(add(cen, add(mul(X, wob), add(mul(U, -Math.cos(rad(num(-28, 388 - 0, t))) * r - drop * (i === 0 || i === 12 ? .25 : 0)), mul(F, -Math.sin(rad(num(-28, 388, t))) * -1 * r * -1))))); }
+    return P; };
+  const loopAt = c => { const cen = base(c), P = coil(cen, n.X, n.U, n.F, rN + rY + .01, .22, 0), y = -.36; return P; };
+  // tail and slip knot under the first loop
+  const b0 = base(0), kx = add(b0, [.02, -.5, 0]);
+  C.push(add(kx, [.55, -1.7, .1]), add(kx, [.42, -1.2, .02]), add(kx, [.2, -.6, .05]));
+  for (let i = 0; i <= 14; i++) { const t = .35 + i / 14 * 5.4; C.push(add(kx, [(Math.sin(t) + 1.6 * Math.sin(2 * t)) * .085, (Math.cos(t) - 1.6 * Math.cos(2 * t)) * .085, -Math.sin(3 * t) * .11])); }
+  for (let c = 0; c < k; c++) C.push(...loopAt(c));
+  const last = C[C.length - 1], restG = [-1.5, -1.5, .75], tail = [[-.75, -2.75, 1.3], [.4, -3.25, 1.6], [1.8, -3.35, 1.7]];
+  const open = step === 0 ? seg(u, .05, 1) : 1, on = step === 0 ? 0 : step === 1 ? u : 1, snug = step === 2 ? seg(u, .1, .85) : 0;
+  const yaw = seg(on, 0, .6) * Math.PI / 2, sNew = 1.25 - CO.gap, home = axis(n, 1.25 - CO.gap + slide * CO.gap);
+  const cen = step === 0 ? mix([-1.35, -1.05, .5], [-1.45, -.95, .6], open) : step === 1 ? track(u, [[0, [-1.45, -.95, .6]], [.4, [-1.5, .02, .15]], [.6, [-1.05, .12, 0]], [1, axis(n, sNew)]], 1) : home;
+  const Xx = [Math.sin(yaw), 0, Math.cos(yaw)], Ff = [-Math.cos(yaw), 0, Math.sin(yaw)], r = num(num(.06, .56, open), rN + rY + .01, snug);
+  const wasLast = C.length, P = coil(cen, mix(Xx, n.X, snug), mix([0, 1, 0], n.U, snug), mix(Ff, n.F, snug), r, num(.3, .22, snug), 0);
+  const G = mix(step === 0 ? mix(restG, [-1.2, -1.95, 1.1], open) : [-1.2, -1.95, 1.1], restG, snug);
+  const line = i => { const t = (i + 1) / 14, p = mix(last, restG, t); p[1] -= .5 * t * (1 - t); return p; };
+  const w = step === 0 ? seg(u, 0, .45) : 1;
+  P.forEach((p, i) => C.push(mix(line(i), p, w))); C.push(...hang(P[12], G, snug), G, ...tail);
+  const S = catmull(C, 5), a0 = wasLast * 5;
+  settle([{ P: S, a: a0 - 4, b: a0 + 60, w: .5 * w }], [n], 10);
+  return { L: null, Rn: n, strands: [{ P: S, kind: 'new', mark: [a0, a0 + 60] }], handle: step === 0 ? mix(restG, add(cen, [-.56 * open, 0, 0]), w) : step === 1 ? add(cen, mul([0, 1, 0], r)) : G, fresh: { G }, at: { k } };
+}
+
+// A piece of fabric for the pattern builder: grid[row][col], row 0 at the bottom, 1 knit, 0 purl, seen from the front
+function swatch(grid) {
+  const rows = grid.length, cols = grid[0].length, C = [], sg = (r, c) => grid[Math.min(r, rows - 1)][c] ? 1 : -1;
+  const relief = (r, c) => { let s = 0, n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = grid[r + a]?.[c + b]; if (q === undefined) continue; const w = (a ? .6 : 1) * (b ? .35 : 1); s += (q ? 1 : -1) * w; n += w; } return s / n * .15; };
+  for (let r = 0; r < rows; r++) { let row = [];
+    for (let c = 0; c < cols; c++) for (let i = 0; i < (c < cols - 1 ? 16 : 17); i++) { const x = (cols - 1) / 2 - c, p = loop(x, .5, .5, (r - (rows - 1) / 2) * ROW - H, i, sg(r, c), sg(r + 1, c), c ? sg(r, c - 1) : undefined, c < cols - 1 ? sg(r, c + 1) : undefined);
+      const f = i / 16, nb = f < .5 ? Math.max(c - 1, 0) : Math.min(c + 1, cols - 1), g = Math.abs(f - .5); p[2] += num(relief(r, c), relief(r, nb), g); row.push(p); }
+    if (r % 2) row.reverse(); C.push(...row); }
+  return catmull(C, 4);
+}
+
+function ball(cx, cy, cz, r) { const C = []; for (let i = 0; i <= 900; i++) { const a = i * TWO / 26, q = i * .021, s = i * .0137, rr = r * (.94 + .06 * Math.sin(i * .37)); let x = Math.cos(a), y = Math.sin(a), z = 0;
+  let y1 = y * Math.cos(q) - z * Math.sin(q), z1 = y * Math.sin(q) + z * Math.cos(q), x2 = x * Math.cos(s * 1.7) + z1 * Math.sin(s * 1.7), z2 = -x * Math.sin(s * 1.7) + z1 * Math.cos(s * 1.7); C.push([cx + x2 * rr, cy + y1 * rr, cz + z2 * rr]); } return catmull(C, 2); }
+
+const pose = (lesson, k, step, u) => lesson === 'knit' ? stitch(KNIT, k, step, u) : lesson === 'purl' ? stitch(PURL, k, step, u) : lesson === 'off' ? castOff(k, step, u) : castOn(k, step, u);
+root.Knit = { pose, swatch, ball, thick, axis, rY, rN, N, R, ROW, H, ballAt: { knit: [5.1, -3.1, -2.3], off: [5.1, -3.1, -2.3], purl: [4.7, -3.2, 1.7], on: [2.6, -3.2, 1.7] } };
+})(typeof window !== 'undefined' ? window : globalThis);
