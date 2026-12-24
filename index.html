@@ -70,6 +70,8 @@ body.bare aside,body.bare nav{display:none}
 .btn svg{width:.95em;height:.95em;fill:currentColor;vertical-align:-.1em;margin-right:.5em;overflow:visible}
 #play2{display:none;position:absolute;right:16px;bottom:12px;z-index:1;padding:0 22px;white-space:nowrap}
 body.bare #play2{display:block}
+#insta{position:absolute;bottom:4px;left:10px;right:10px;z-index:2;display:flex;align-items:center;gap:6px;max-width:440px;margin:0 auto;padding:4px 4px 4px 14px;border-radius:16px;background:var(--panel);color:var(--on);font-size:14px;line-height:1.3}
+#insta p{flex:1;margin:0}#insta button{flex:none;width:44px;height:44px;font-size:22px;line-height:1}
 #wait{position:absolute;inset:0;display:grid;place-content:center;font-weight:700}
 @media(max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:521px){
  body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
@@ -106,7 +108,7 @@ body.bare #play2{display:block}
 </style></head><body>
 <header><h1>Knitting teacher</h1><nav id="nav" aria-label="Lessons"></nav></header>
 <button id="menu" aria-expanded="true" aria-controls="panel">Hide menu</button>
-<div id="stage"><canvas id="c" tabindex="0" aria-label="3D view of the needles and yarn. Left and right arrow keys move through the stitch, space plays it."></canvas><div id="tags"></div><div id="wait">Winding the yarn…</div><div id="views"></div><button class="btn main" id="play2"></button></div>
+<div id="stage"><canvas id="c" tabindex="0" aria-label="3D view of the needles and yarn. Left and right arrow keys move through the stitch, space plays it."></canvas><div id="tags"></div><div id="wait">Winding the yarn…</div><div id="views"></div><button class="btn main" id="play2"></button><div id="insta" hidden><p>Want it bigger? Tap <b>⋯</b> and open this in your browser, then turn your phone sideways.</p><button aria-label="Close this tip">×</button></div></div>
 <aside id="panel">
  <section id="lesson" style="display:contents">
   <p id="intro"></p>

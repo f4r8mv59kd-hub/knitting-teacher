@@ -203,6 +203,8 @@ canvas.onpointerup = canvas.onpointercancel = e => { touches.delete(e.pointerId)
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.45, Math.min(1.6, zoom * Math.exp(e.deltaY * .001))); dirty = true; }, { passive: false });
 
 /* ---------- run ---------- */
+// Instagram's own browser stays upright, so point people to one that turns
+if (/Instagram/.test(navigator.userAgent) && !store.get('instaTip', false)) { $('insta').hidden = false; $('insta').lastElementChild.onclick = () => { $('insta').hidden = true; store.set('instaTip', true); }; }
 const size = new ResizeObserver(() => { gl.setSize(stage.clientWidth, stage.clientHeight, false); dirty = true; }); size.observe(stage);
 const theme = new MutationObserver(() => { paint(); if (lesson === 'fabric') showGrid(); }); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paint(); if (lesson === 'fabric') showGrid(); });
