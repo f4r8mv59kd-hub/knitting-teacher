@@ -207,8 +207,9 @@ class Needle {
 
 /* ---------- a crochet hook: brass, with a walnut handle ---------- */
 class Hook {
-  constructor(parent) {
-    this.o = new THREE.Group(); const bend = new THREE.CatmullRomCurve3([[0, -2.6, 0], [0, -1.2, 0], [0, -.3, 0], [0, -.13, .002], [0, -.045, .025], [0, -.01, .075], [0, -.03, .125], [0, -.062, .15]].map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  constructor(parent) { this.o = new THREE.Group(); for (const [geo, mat] of this.build()) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; this.o.add(m); } parent.add(this.o); }
+  build() {
+    const bend = new THREE.CatmullRomCurve3([[0, -2.6, 0], [0, -1.2, 0], [0, -.3, 0], [0, -.13, .002], [0, -.045, .025], [0, -.01, .075], [0, -.03, .125], [0, -.062, .15]].map(p => new THREE.Vector3(...p)), false, 'centripetal');
     // a tube along the bend, thinner behind the hook and rounded at its point
     const S = 24, M = 90, pts = [], idx = [], p = new THREE.Vector3(), t = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), B = new THREE.Vector3();
     for (let i = 0; i <= M; i++) { const q = i / M, at = 1 - Math.pow(1 - q, 2.2); bend.getPointAt(at, p); bend.getTangentAt(at, t); B.crossVectors(t, X); const back = Math.min(1, Math.max(0, (-p.y - .3) / 1.1)), end = Math.min(1, (M - i) / 9), r = (.06 + .045 * back * back * (3 - 2 * back)) * Math.sqrt(Math.max(0, 1 - (1 - end) * (1 - end)));
@@ -217,8 +218,23 @@ class Hook {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals();
     const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
     const wood = turned_([[0, -5.6], [.09, -5.58], [.15, -5.5], [.18, -5.35], [.185, -4.6], [.165, -3.6], [.175, -2.9], [.165, -2.62], [.12, -2.55]]), ring = turned_([[.10, -2.62], [.175, -2.6], [.18, -2.55], [.15, -2.5], [.105, -2.47]]);
-    for (const [geo, mat] of [[g, brass], [wood, woodMat({ uGrip: { value: none }, uTurn: { value: .15 } })], [ring, brass]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; this.o.add(m); } parent.add(this.o); }
+    return [[g, brass], [wood, woodMat({ uGrip: { value: none }, uTurn: { value: .15 } })], [ring, brass]]; }
   put(h) { this.o.visible = !!h; if (h) { const Y = new THREE.Vector3(...h.D), Z = new THREE.Vector3(...h.U); this.o.position.set(...h.T); this.o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z)); } }
+}
+
+// a chunkier one for the crochet lessons: a round metal shaft with a notch cut in it, and a soft handle
+const metal = new THREE.MeshStandardMaterial({ color: 0xf0ede6, roughness: .2, metalness: 1 }), rubber = new THREE.MeshPhysicalMaterial({ color: 0xffc22e, roughness: .55, clearcoat: .35, clearcoatRoughness: .4 });
+class CrochetHook extends Hook {
+  build() {
+    const S = 48, R = .15, len = 4.2, rows = [], pts = [], idx = [], step = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    for (let i = 0; i <= 14; i++) rows.push(.17 * (1 - Math.cos(i / 14 * Math.PI / 2))); for (let s = .185; s < .85; s += .0125) rows.push(s); for (let s = .9; s <= len; s += .15) rows.push(s);
+    for (const s of rows) { const nose = s < .17 ? Math.sqrt(1 - (1 - s / .17) ** 2) : 1, r = (.132 + (R - .132) * step((s - .3) / .5)) * nose, floor = s < .3 ? 1 - 1.22 * step((s - .225) / .075) : -.22 + 1.22 * step((s - .42) / .3);
+      for (let j = 0; j <= S; j++) { const a = j / S * 2 * Math.PI, y = Math.sin(a), lim = floor; pts.push(Math.cos(a) * r, -s, Math.min(y, lim) * r); } }
+    for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals(); // the seam is at the side, where the shaft is plain
+    const grip = turned_([[0, -9.2], [.14, -9.17], [.23, -9.05], [.27, -8.8], [.275, -8.2], [.25, -7], [.27, -6], [.31, -5.2], [.30, -4.6], [.26, -4.2], [.22, -4.02], [.165, -3.96], [.15, -3.95]]), collar = turned_([[.15, -4.05], [.21, -4.0], [.215, -3.93], [.19, -3.88], [.15, -3.86]]);
+    return [[g, metal], [grip, rubber], [collar, metal]];
+  }
 }
 
 /* ---------- soft shade where things touch ---------- */
@@ -256,5 +272,5 @@ function studio(gl, scene, page) {
 let slow = 0, seen = 0;
 function pace(dt) { if (dt > 1) return false; seen++; if (dt > .034) slow++; if (seen < 40 && slow < 26) return false; const bad = slow > 25; seen = slow = 0; if (bad && level) { level--; return true; } return false; }
 
-root.Look = { Yarn, Needle, Hook, shade, studio, pace, lacquer, ready: Promise.all(waits), pixels: () => Math.min(devicePixelRatio, LEVELS[level].px), get level() { return level; }, set level(v) { level = v; } };
+root.Look = { Yarn, Needle, Hook, CrochetHook, rubber, shade, studio, pace, lacquer, ready: Promise.all(waits), pixels: () => Math.min(devicePixelRatio, LEVELS[level].px), get level() { return level; }, set level(v) { level = v; } };
 })(window);

@@ -45,8 +45,40 @@ const LESSONS = {
     tally: (s, over) => over || s === 3 ? 'All 3 rungs mended' : s === 2 ? '1 of 3 rungs mended' : '3 rungs to mend',
     done: 'Stitch saved. Knit it like any other and carry on along the row.',
     more: ['No hook, or on the bumpy side', 'No crochet hook? Use the tip of a spare needle to lift the loop over each rung. If the bumpy side is facing you, turn the work over, mend it from the smooth side, then turn it back. The mended stitches may look uneven at first. A few gentle tugs even them out.'] },
-  fabric: { name: 'Patterns' }
+  fabric: { name: 'Patterns' },
+  // crochet, with its US names
+  chain: { craft: 'crochet', name: 'Chain', start: 2, end: 7, intro: 'Every crochet piece starts with a row of chains. White is the loop on your hook.', unit: 'chains made',
+    steps: [
+      ['Over', 'Bring the yarn up behind the hook, over the top, and down in front, so it sits in the notch.', 'This is a yarn over. Every crochet stitch is built from it.', 'Yarn'],
+      ['Through', 'Catch the yarn in the notch and pull it through the white loop. The old loop slips off over the tip.', 'Keep it loose. You need to fit the hook back into these on the next row.', 'Hook']],
+    done: 'That’s a chain. Your first row of stitches is worked back along it.',
+    more: ['Starting and counting', 'Start with a slip knot on the hook. When you count your chains, leave out the knot and the loop that’s on the hook. Each finished chain looks like a little V.'] },
+  single: { craft: 'crochet', name: 'Single crochet', short: 'Single', start: 2, end: 7, long: { 3: [2, 6] }, intro: 'The short, firm stitch used for toys and baskets. Violet is the last row, orange is your yarn, and white is the stitch you’re working into.', unit: 'stitches made',
+    steps: [
+      ['In', 'Slide the hook under both white loops, from front to back.', 'Go under both sides of the V. Catching only one leaves a ridge.', 'Hook'],
+      ['Over', 'Behind the work, bring the yarn up and over the hook.', 'The yarn goes over the hook from back to front, the same as in a chain.', 'Yarn'],
+      ['Up', 'Pull the yarn back through to the front. Now there are two loops on the hook.', 'Point the notch down a little as you come through, so it doesn’t snag.', 'Hook'],
+      ['Finish', 'Yarn over again, then pull it through both loops.', 'One loop left on the hook means the stitch is done.', 'Hook']],
+    done: 'Row finished. Chain one, turn the work round, and go back the other way.',
+    more: ['If a pattern is British', 'These are the US names. British patterns call this stitch double crochet. If a pattern mentions single crochet, it’s using the US names.'] },
+  half: { craft: 'crochet', name: 'Half double', short: 'Half', start: 2, end: 7, long: { 2: [2, 6], 3: [2, 6] }, intro: 'A little taller and softer than a single crochet, because the yarn goes round the hook once before you start.', unit: 'stitches made',
+    steps: [
+      ['Wrap', 'Before you go in, bring the yarn over the hook once.', 'That wrap is what makes the stitch taller.', 'Yarn'],
+      ['In', 'Slide the hook under both white loops, from front to back.', 'Hold the wrap with a finger so it doesn’t slide off.', 'Hook'],
+      ['Up', 'Yarn over behind the work, then pull it back through to the front.', 'Count them: three loops on the hook.', 'Hook'],
+      ['Finish', 'Yarn over once more, then pull it through all three loops.', 'If it catches, turn the notch down and wiggle through one loop at a time.', 'Hook']],
+    done: 'Row finished. Chain two, turn the work round, and go back the other way.',
+    more: ['If a pattern is British', 'Half double crochet is the US name. British patterns call this stitch half treble.'] },
+  double: { craft: 'crochet', name: 'Double crochet', short: 'Double', start: 2, end: 7, long: { 0: [2, 6], 1: [2, 6], 2: [2, 6], 3: [2, 6] }, intro: 'The tall one. It grows fast and drapes well, so it’s the stitch in most blankets and granny squares.', unit: 'stitches made',
+    steps: [
+      ['In', 'Yarn over first, then slide the hook under both white loops.', 'Hold the wrap with a finger so it doesn’t slide off.', 'Hook'],
+      ['Up', 'Yarn over behind the work, then pull it back through to the front.', 'Count them: three loops on the hook.', 'Hook'],
+      ['Two', 'Yarn over, then pull it through only the first two loops.', 'Two loops should be left on the hook.', 'Hook'],
+      ['Two more', 'Yarn over again, then pull it through the last two.', 'One loop left on the hook means the stitch is done.', 'Hook']],
+    done: 'Row finished. Chain three, turn the work round, and go back the other way.',
+    more: ['If a pattern is British', 'Double crochet is the US name. British patterns call this stitch treble, and use “double crochet” for the short one.'] }
 };
+const CRAFTS = { knit: { title: 'Knitting teacher', hand: 'I knit', first: 'knit' }, crochet: { title: 'Crochet teacher', hand: 'I crochet', first: 'chain' } }, craftOf = l => LESSONS[l].craft || 'knit';
 const PATS = {
   Stockinette: ['Knit one side, purl the other. Smooth in front, bumpy behind, and the edges curl.', () => 1],
   Garter: ['Knit every row. Thick, squashy, lies flat, and looks the same on both sides.', r => (r + 1) % 2],
@@ -59,7 +91,7 @@ const make = f => Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, 
 
 /* ---------- state ---------- */
 let lesson = store.get('lesson', 'knit'); if (!LESSONS[lesson]) lesson = 'knit';
-let left = store.get('left', false), speed = store.get('speed', 1), keep = store.get('keep', false);
+let craft = craftOf(lesson), left = store.get('left', false), speed = store.get('speed', 1), keep = store.get('keep', false);
 let grid = store.get('grid', null); if (!Array.isArray(grid) || grid.length !== 8) grid = make(PATS['Rib 2×2'][1]);
 let k = 2, step = 0, u = 0, playing = false, finished = false, turned = false, history = [], dirty = true, pathDots = [];
 const hash = () => { const h = location.hash.slice(1); if (LESSONS[h] && h !== lesson) open(h); };
@@ -73,7 +105,7 @@ const sun = new THREE.DirectionalLight(0xfff3e0, 3.1); sun.position.set(-4, 9, 7
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 25 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3.2; scene.add(sun);
 const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(5, 3, -7); scene.add(rim);
 
-const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), HK = new Look.Hook(world), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
+const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), HK = new Look.Hook(world), CH = new Look.CrochetHook(world), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
 const grip = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 12, 36), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true })); grip.renderOrder = 5; world.add(grip);
 const dotGeo = new THREE.SphereGeometry(.05, 10, 8), dotMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), dots = new THREE.InstancedMesh(dotGeo, dotMat, 20); dots.renderOrder = 4; dots.frustumCulled = false; world.add(dots);
 let col = {};
@@ -84,44 +116,55 @@ function placeBall() { if (lesson === 'fabric') return; const c = Knit.ballAt[le
 const VIEWS = { 'Your view': [-.12, .56], 'Straight on': [0, .08], 'From above': [0, 1.15], 'Behind': [Math.PI - .25, .45] }, SW = { Straight: [0, .05], Angled: [-.5, .3] };
 let yaw = -.12, pitch = .56, zoom = 1, goal = null;
 const aim = new THREE.Vector3();
-function lens() { const w = stage.clientWidth, h = stage.clientHeight, ar = w / h, fab = lesson === 'fabric', on = lesson === 'on', mend = lesson === 'fix', wide = fab ? 9.8 : mend ? 6.8 : ar > 1 ? 8.8 : 7.2, high = fab ? 7.6 : mend ? 6.1 : on ? 5.8 : 6, half = Math.tan(14 * Math.PI / 180), d = Math.max(high / 2 / half, wide / 2 / half / ar) * zoom, m = left && !fab ? -1 : 1;
-  aim.set(fab ? 0 : (on ? .3 : mend ? .35 : .55) * m, fab ? (ar < 1.2 ? .5 : .1) : (on ? -1.0 : mend ? -1.6 : -.95) + (ar < 1.2 ? .3 : 0), 0); const y = yaw; cam.aspect = ar; cam.position.set(aim.x + d * Math.sin(y) * Math.cos(pitch), aim.y + d * Math.sin(pitch), aim.z + d * Math.cos(y) * Math.cos(pitch)); cam.far = d + 30; cam.near = Math.max(.5, d - 14); cam.lookAt(aim); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+// crochet: centre the hook and yarn in the space between the lesson names and the view names
+const lift = (top, tall, h) => { const a = Math.max(head, 50) / h, b = 1 - 50 / h, mid = (top - 1.2) / 2; return (mid - tall * (.5 - (a + b) / 2)) / .85; };
+function lens() { const w = stage.clientWidth, h = stage.clientHeight, ar = w / h, fab = lesson === 'fabric', on = lesson === 'on', mend = lesson === 'fix', cro = craft === 'crochet', tall = cro ? Crochet.STITCH[lesson].h : 0, wide = fab ? 9.8 : cro ? (ar > 1 ? 7 : 4.9) : mend ? 6.8 : ar > 1 ? 8.8 : 7.2, top = tall * .85 + 1.55, high = fab ? 7.6 : cro ? (top + 1.2) / (1 - (Math.max(head, 50) + 50) / h) : mend ? 6.1 : on ? 5.8 : 6, half = Math.tan(14 * Math.PI / 180), d = Math.max(high / 2 / half, wide / 2 / half / ar) * zoom, m = left && !fab ? -1 : 1;
+  aim.set(fab ? 0 : (cro ? tall ? -.1 : .15 : on ? .3 : mend ? .35 : .55) * m, fab ? (ar < 1.2 ? .5 : .1) : cro ? lift(top, d / zoom * half * 2, h) : (on ? -1.0 : mend ? -1.6 : -.95) + (ar < 1.2 ? .3 : 0), 0); const y = yaw; cam.aspect = ar; cam.position.set(aim.x + d * Math.sin(y) * Math.cos(pitch), aim.y + d * Math.sin(pitch), aim.z + d * Math.cos(y) * Math.cos(pitch)); cam.far = d + 30; cam.near = Math.max(.5, d - 14); cam.lookAt(aim); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 const v3 = new THREE.Vector3(), scr = p => { v3.set(...p); world.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * stage.clientWidth, (1 - v3.y) / 2 * stage.clientHeight]; };
 
 /* ---------- a frame ---------- */
 let P = null; const eye = new THREE.Matrix4(), toEye = new THREE.Matrix3();
 // a long step has a few legs, each dragged on its own: [legs, seconds]
 const long = () => LESSONS[lesson].long?.[step] || [1, 3.4], legs = () => long()[0], leg = () => { const n = legs(), i = Math.min(n - 1, Math.floor(u * n + 1e-6)); return [i / n, (i + 1) / n]; };
-const tags = {}; const tag = (id, text, p, cls = '', dx = 0, dy = 0) => { let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); $('tags').append(e); } e.className = 'tag ' + cls; if (e.textContent !== text) e.textContent = text; e.hidden = !p; if (!p) return; const [x, y] = scr(p), w = e.offsetWidth, W = stage.clientWidth, H = stage.clientHeight, edge = H < 420 ? 50 : 70; e.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x - w / 2 + dx))}px,${Math.max(edge, Math.min(H - edge, y - 13 + dy))}px)`; };
+let head = 0; // how far down the lesson names reach
+const tags = {}; const tag = (id, text, p, cls = '', dx = 0, dy = 0) => { let e = tags[id]; if (!e) { e = tags[id] = document.createElement('div'); $('tags').append(e); } e.className = 'tag ' + cls; if (e.textContent !== text) e.textContent = text; e.hidden = !p; if (!p) return; const [x, y] = scr(p), w = e.offsetWidth, W = stage.clientWidth, H = stage.clientHeight, edge = H < 420 ? 50 : 70, top = Math.max(edge, head); e.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, x - w / 2 + dx))}px,${Math.max(top, Math.min(H - edge, y - 13 + dy))}px)`; };
 function draw() {
   const fab = lesson === 'fabric'; world.visible = !fab; fabric.visible = fab; world.scale.x = left ? -1 : 1; world.updateMatrixWorld(); lens();
   Look.Yarn.hand.value = left && !fab ? -1 : 1;
   if (fab) { for (const i in tags) tags[i].hidden = true; Look.shade([ySw], []); gl.render(scene, cam); return; }
-  P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn); HK.put(P.hook);
+  P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn); HK.put(craft === 'knit' ? P.hook : null); CH.put(craft === 'crochet' ? P.hook : null);
   const o = P.strands.find(s => s.kind === 'old'), n = P.strands.find(s => s.kind === 'new');
   yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick, Knit.rY, o.joins);
-  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.red, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
+  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, n.show || lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.red, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
   Look.shade([yOld, yNew, yBall], [NL, NR], toEye.setFromMatrix4(eye.multiplyMatrices(cam.matrixWorldInverse, world.matrixWorld)));
-  grip.visible = dots.visible = !finished; grip.position.set(...P.handle); grip.quaternion.copy(cam.quaternion); if (left) { grip.quaternion.y *= -1; grip.quaternion.z *= -1; }
+  grip.visible = dots.visible = !finished; grip.position.set(...P.handle); grip.scale.setScalar(craft === 'crochet' ? .8 : 1); grip.quaternion.copy(cam.quaternion); if (left) { grip.quaternion.y *= -1; grip.quaternion.z *= -1; }
   const M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); const n0 = pathDots.length - 1, [la, lb] = leg(); for (let i = 0; i < 20; i++) { const q = la + (lb - la) * (i + 1) / 20; dots.setMatrixAt(i, n0 > 0 && q > u + .03 * (lb - la) ? M.makeTranslation(...pathDots[Math.min(n0, Math.round(q * n0 - 1e-3))]) : Z); } dots.instanceMatrix.needsUpdate = true;
   const w = stage.clientWidth, away = w < 500 ? 2.2 : 3.1;
   const hs = scr(P.handle), clear = p => { if (!p) return null; const s = scr(p); return Math.abs(s[0] - hs[0]) < (w < 500 ? 130 : 105) && Math.abs(s[1] - 34 - hs[1]) < 62 ? null : p; };
   tag('l', word('{L} needle').replace(/^./, c => c.toUpperCase()), clear(P.L ? Knit.axis(P.L, away + 1.1) : null), '', 0, -34);
-  tag('r', word('{R} needle').replace(/^./, c => c.toUpperCase()), clear(P.L ? Knit.axis(P.Rn, away + (step ? 1.4 : .4)) : Knit.axis(P.Rn, away + 1)), '', 0, -34);
+  tag('r', word('{R} needle').replace(/^./, c => c.toUpperCase()), clear(P.L ? Knit.axis(P.Rn, away + (step ? 1.4 : .4)) : P.Rn ? Knit.axis(P.Rn, away + 1) : null), '', 0, -34);
   const s = LESSONS[lesson].steps[step], idle = !playing && !drag && !finished;
-  tag('go', bare && playing ? s[0] : (bare ? s[0] + ': ' : '') + (u < .02 ? (bare ? 'drag me' : 'Drag me') : (bare ? 'keep going' : 'Keep going')), idle || bare && playing ? P.handle : null, 'go', 0, -40);
+  tag('go', bare && playing ? s[0] : (bare ? s[0] + ': ' : '') + (u < .02 ? (bare ? 'drag me' : 'Drag me') : (bare ? 'keep going' : 'Keep going')), idle || bare && playing ? P.handle : null, 'go', 0, hs[1] - 46 < head ? 42 : -40);
   gl.render(scene, cam);
 }
 const word = t => t.replace(/\{(R|L|r|l|cc)\}/g, (_, c) => c === 'cc' ? (left ? 'clockwise' : 'counterclockwise') : ((c === 'R' || c === 'r') !== left) ? 'right' : 'left');
 
 /* ---------- lesson panel ---------- */
-$('nav').innerHTML = Object.entries(LESSONS).map(([id, l]) => `<button id="go-${id}" data-l="${id}"${l.short ? ` aria-label="${l.name}"><span class="long">${l.name}</span><span class="short">${l.short}</span>` : `>${l.name}`}</button>`).join('');
+const tabs = () => $('nav').innerHTML = Object.entries(LESSONS).filter(([id]) => craftOf(id) === craft).map(([id, l]) => `<button id="go-${id}" data-l="${id}"${l.short ? ` aria-label="${l.name}"><span class="long">${l.name}</span><span class="short">${l.short}</span>` : `>${l.name}`}</button>`).join('');
 const choose = (box, opts, get, set) => { opts.forEach(([t, v], i) => { const b = document.createElement('button'); b.id = box + i; b.textContent = t; b.onclick = () => { set(v); mark(); }; $(box).append(b); }); const mark = () => opts.forEach(([, v], i) => $(box + i).setAttribute('aria-pressed', get() === v)); mark(); return mark; };
 choose('speed', [['Slow', .5], ['Steady', 1], ['Fast', 2.2]], () => speed, v => { speed = v; store.set('speed', v); });
 choose('keep', [['One step', false], ['Whole row', true]], () => keep, v => { keep = v; store.set('keep', v); });
 choose('hand', [['Right-handed', false], ['Left-handed', true]], () => left, v => { if (left !== v) yaw = -yaw; left = v; store.set('left', v); panel(); dirty = true; });
+// knitting and crochet each have their own lessons, colours and trim, and remember where you were
+function dress() {
+  const C = CRAFTS[craft]; document.documentElement.dataset.craft = craft; document.title = $('title').textContent = C.title; $('hand').firstElementChild.textContent = C.hand; tabs();
+  for (const b of $('craft').children) b.setAttribute('aria-pressed', b.dataset.c === craft);
+  canvas.setAttribute('aria-label', `3D view of the ${craft === 'knit' ? 'needles' : 'hook'} and yarn. Left and right arrow keys move through the stitch, space plays it.`);
+  paint(); fit(); document.querySelector('meta[name=theme-color]').content = '#' + col.ground.getHexString();
+}
+$('craft').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c && c !== craft) open(store.get('last.' + c, CRAFTS[c].first)); };
 let viewMark, bare = false;
-$('menu').onclick = () => { bare = !bare; document.body.classList.toggle('bare', bare); $('menu').textContent = bare ? 'Show menu' : 'Hide menu'; $('menu').setAttribute('aria-expanded', !bare); dirty = true; };
+$('menu').onclick = () => { bare = !bare; document.body.classList.toggle('bare', bare); $('menu').textContent = bare ? 'Show menu' : 'Hide menu'; $('menu').setAttribute('aria-expanded', !bare); fit(); };
 function views() { const set = lesson === 'fabric' ? SW : VIEWS; $('views').innerHTML = Object.keys(set).map((n, i) => `<button id="view${i}">${n}</button>`).join(''); Object.values(set).forEach((v, i) => $('view' + i).onclick = () => { goal = [left && lesson !== 'fabric' ? -v[0] : v[0], v[1]]; zoom = 1; if (calm) { [yaw, pitch] = goal; goal = null; } dirty = true; }); }
 function panel() {
   const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === lesson); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; $('play2').hidden = fab; if (fab) return;
@@ -142,7 +185,7 @@ function forward() { const L = LESSONS[lesson]; u = 0; step++; if (step >= L.ste
 function backward() { if (finished) { finished = false; u = 0; } else if (u > .02) u = 0; else if (step) step--; else if (k > LESSONS[lesson].start) { k--; step = LESSONS[lesson].steps.length - 1; } playing = false; enter(); }
 const play = () => { if (finished) { finishReset(); step = 0; u = 0; playing = false; enter(); return; } playing = !playing; button(); dirty = true; };
 $('play').onclick = $('play2').onclick = play; $('next').onclick = () => { playing = false; forward(); }; $('back').onclick = backward;
-function open(l) { lesson = l; yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
+function open(l) { lesson = l; if (craftOf(l) !== craft) { craft = craftOf(l); dress(); } store.set('last.' + craft, l); yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
 const history_ = l => { location.hash = l; };
 $('nav').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (l) open(l); };
 addEventListener('hashchange', hash);
@@ -209,7 +252,7 @@ document.addEventListener('visibilitychange', () => { if (sound && musicOn) docu
 /* ---------- run ---------- */
 // Instagram's own browser stays upright, so point people to one that turns
 if (/Instagram/.test(navigator.userAgent) && !store.get('instaTip', false)) { $('insta').hidden = false; $('insta').lastElementChild.onclick = () => { $('insta').hidden = true; store.set('instaTip', true); }; }
-const fit = () => { gl.setPixelRatio(Look.pixels()); gl.setSize(stage.clientWidth, stage.clientHeight, false); Look.Yarn.px.value.set(2 / canvas.width, 2 / canvas.height); dirty = true; };
+const fit = () => { head = bare ? 0 : $('nav').getBoundingClientRect().bottom; gl.setPixelRatio(Look.pixels()); gl.setSize(stage.clientWidth, stage.clientHeight, false); Look.Yarn.px.value.set(2 / canvas.width, 2 / canvas.height); dirty = true; };
 const size = new ResizeObserver(fit); size.observe(stage);
 const theme = new MutationObserver(() => { paint(); if (lesson === 'fabric') showGrid(); }); theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paint(); if (lesson === 'fabric') showGrid(); });
@@ -219,5 +262,5 @@ function tick(now) { const dt = Math.min(.05, (now - was) / 1000); was = now;
   if (goal) { const f = 1 - Math.exp(-dt * 7); yaw += (goal[0] - yaw) * f; pitch += (goal[1] - pitch) * f; if (Math.hypot(goal[0] - yaw, goal[1] - pitch) < .004) goal = null; dirty = true; }
   const ry = turned ? Math.PI : 0; if (lesson === 'fabric' && Math.abs(fabric.rotation.y - ry) > .002) { fabric.rotation.y += (ry - fabric.rotation.y) * (1 - Math.exp(-dt * 5)); dirty = true; }
   if (dirty) { dirty = false; draw(); if ((playing || drag) && Look.pace((now - last) / 1000)) { fit(); placeBall(); if (lesson === 'fabric') showGrid(); } last = now; } requestAnimationFrame(tick); }
-Look.ready.then(() => { $('wait').remove(); paint(); fit(); const h = location.hash.slice(1); open(LESSONS[h] ? h : lesson); document.fonts?.ready.then(() => dirty = true); requestAnimationFrame(tick); });
+Look.ready.then(() => { $('wait').remove(); const h = location.hash.slice(1); if (LESSONS[h]) lesson = h; craft = craftOf(lesson); dress(); fit(); open(lesson); document.fonts?.ready.then(() => dirty = true); requestAnimationFrame(tick); });
 }

@@ -12,7 +12,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bagel+Fat+One&display=swap">
 <style>
-:root{color-scheme:light dark;--ground:light-dark(#f3b72f,#2b1231);--ink:light-dark(#2f1034,#fbe9f0);--panel:light-dark(#2f1034,#43204b);--on:light-dark(#fff3da,#fdeef4);--soft:light-dark(#cdb2cf,#d3b7d6);--line:light-dark(#5a3560,#684070);--red:light-dark(#d4173f,#ff4f70);--hot:light-dark(#ff6d86,#ff7d95);--old:light-dark(#3a7fc0,#69abe4);--pick:light-dark(#fffdf6,#fffdf6);--steel:light-dark(#eef1f3,#dfe4ea)}
+:root{color-scheme:light dark;--ground:light-dark(#f3b72f,#2b1231);--ink:light-dark(#2f1034,#fbe9f0);--panel:light-dark(#2f1034,#43204b);--on:light-dark(#fff3da,#fdeef4);--soft:light-dark(#cdb2cf,#d3b7d6);--line:light-dark(#5a3560,#684070);--red:light-dark(#d4173f,#ff4f70);--hot:light-dark(#ff6d86,#ff7d95);--old:light-dark(#3a7fc0,#69abe4);--pick:light-dark(#fffdf6,#fffdf6);--steel:light-dark(#eef1f3,#dfe4ea);--deep:#2f1034}
+:root[data-craft=crochet]{--ground:light-dark(#8fd6c0,#0d2a2d);--ink:light-dark(#12363a,#e2f5ec);--panel:light-dark(#12363a,#194246);--on:#effaf4;--soft:light-dark(#a8d0c5,#acd3c8);--line:light-dark(#356468,#3d6e71);--red:light-dark(#f2762e,#ff8a45);--hot:#ffc22e;--old:light-dark(#7a5cc9,#9b80ea);--deep:#12363a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -23,6 +24,8 @@ button:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px soli
 h1,h2,.word{font-family:"Bagel Fat One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
 header{grid-area:1/1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px;padding:14px 20px 0;z-index:2}
 h1{font-size:26px}
+#craft{display:flex;padding:3px;border-radius:23px;background:var(--panel);color:var(--soft)}
+#craft button{min-height:38px;padding:0 14px;border-radius:19px;font-weight:700}#craft button[aria-pressed=true]{background:var(--hot);color:var(--deep)}
 nav{display:flex;flex-wrap:wrap;gap:0 4px;margin-left:-12px}
 nav button{min-height:44px;padding:0 12px;font-weight:700;border-radius:22px}
 nav button[aria-current=true]{background:var(--panel);color:var(--on)}
@@ -48,7 +51,7 @@ li[aria-current] .word{font-size:46px;padding-bottom:16px;color:var(--on)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .btn{min-height:46px;padding:0 18px;border-radius:23px;font-weight:700;box-shadow:inset 0 0 0 2px var(--line)}
 .btn:hover{box-shadow:inset 0 0 0 2px var(--soft)}
-.btn.main{background:var(--hot);color:#2f1034;box-shadow:none;flex:1 1 130px}
+.btn.main{background:var(--hot);color:var(--deep);box-shadow:none;flex:1 1 130px}
 .btn:disabled{opacity:.4;cursor:default}
 .set{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--soft)}
 .set span{flex:0 0 5.2em}
@@ -65,12 +68,21 @@ details{border-top:2px solid var(--line);padding-top:10px}summary{min-height:34p
 .pats{display:flex;flex-wrap:wrap;gap:6px}.pats .btn{padding:0 14px}.pats .btn[aria-pressed=true]{background:var(--on);color:#2f1034}
 #swatch h2{font-size:34px}#swatch{display:grid;gap:14px}#about{margin:0}
 [hidden]{display:none!important}
+/* crochet: a shell edging round the panel, and progress that grows as a row of chain stitches */
+:root[data-craft=crochet]{--link:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3E%3Cpath d='M1.5 6C5 1.2 12 .8 15 3.2M1.5 6C5 10.8 12 11.2 15 8.8' fill='none' stroke='%23000' stroke-width='2.7' stroke-linecap='round'/%3E%3C/svg%3E")}
+[data-craft=crochet] .word::after,[data-craft=crochet] .word i{content:"";position:absolute;left:0;bottom:0;height:12px;border-radius:0;-webkit-mask:var(--link) 0 0/18px 12px repeat-x;mask:var(--link) 0 0/18px 12px repeat-x}
+[data-craft=crochet] .word::after{right:0;background:var(--line)}[data-craft=crochet] .word i{z-index:1}
+[data-craft=crochet] #views button{background:color-mix(in srgb,var(--ground) 78%,transparent);border-radius:14px;min-height:36px;margin:4px 0}
+[data-craft=crochet] .tag.go{color:var(--deep)!important}
+#stage::after{content:"";position:absolute;pointer-events:none;top:0;bottom:0;right:0;width:13px;background:radial-gradient(circle at 100% 50%,var(--panel) 12.5px,transparent 13px) 0 0/13px 24px;transform:translateX(100%);transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+[data-craft=crochet] #stage::after{transform:none}body.bare #stage::after{display:none}
+@media(prefers-reduced-motion:no-preference){body,aside,#craft,#craft button,#top button,.btn.main{transition:background-color .45s,color .45s}}
 #top{position:fixed;top:12px;right:16px;z-index:3;display:flex;gap:8px}
 #top button{min-height:44px;padding:0 16px;border-radius:22px;font-weight:700;background:var(--panel);color:var(--on);box-shadow:inset 0 0 0 2px var(--line)}
 #top #music{width:44px;padding:0;display:grid;place-items:center}#music svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #music[aria-pressed=true] .off,#music[aria-pressed=false] .on{display:none}
 body.bare{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
-body.bare aside,body.bare nav{display:none}
+body.bare aside,body.bare nav,body.bare #craft{display:none}
 .btn svg{width:.95em;height:.95em;fill:currentColor;vertical-align:-.1em;margin-right:.5em;overflow:visible}
 #play2{display:none;position:absolute;right:16px;bottom:12px;z-index:1;padding:0 22px;white-space:nowrap}
 body.bare #play2{display:block}
@@ -79,7 +91,9 @@ body.bare #play2{display:block}
 #wait{position:absolute;inset:0;display:grid;place-content:center;font-weight:700}
 @media(max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:521px){
  body{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
- header{padding:10px 16px 0}h1{font-size:22px}nav button{padding:0 clamp(5px,1.7vw,9px);font-size:clamp(13px,4.1vw,16px)}nav{margin:0 -8px;gap:0;flex-wrap:nowrap}.long{display:none}.short{display:inline-block;min-width:26px}
+ header{padding:4px 10px 0;gap:2px 24px}h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#craft button{min-height:32px;padding:0 13px;font-size:15px}nav{flex-basis:100%}nav button{padding:0 clamp(5px,1.7vw,9px);font-size:clamp(13px,4.1vw,16px)}nav{margin:0 -2px;gap:0;flex-wrap:nowrap}
+ #stage::after{left:0;top:auto;width:auto;height:11px;background:radial-gradient(circle at 50% 100%,var(--panel) 10.5px,transparent 11px) 50% 0/22px 11px;transform:translateY(100%)}[data-craft=crochet] #views{bottom:10px}
+ .long{display:none}.short{display:inline-block;min-width:26px}
  #stage{grid-area:1/1/3/2}aside{grid-area:3/1;max-height:46vh;padding:12px 16px 14px;gap:10px}
  #steps{display:flex;justify-content:space-between;gap:10px}#steps li{flex:none}
  .word,li[aria-current] .word{font-size:clamp(20px,5.6vw,34px)}
@@ -88,12 +102,12 @@ body.bare #play2{display:block}
  #views{left:6px;bottom:4px}#views button{padding:0 clamp(4px,1.8vw,7px);font-size:clamp(13px,4.1vw,16px)}
  #top{top:3px;right:10px;gap:6px}#top button{min-height:36px;padding:0 14px;font-size:15px}#top #music{width:40px}
 }
-@media(max-width:350px){h1{font-size:17px}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 12px}}
+@media(max-width:350px){#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 12px}}
 /* a phone on its side: lesson beside the needles, with the buttons always in reach */
 @media(orientation:landscape) and (max-height:520px){
  body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(250px,38vw,330px)}
- header{padding:4px 8px 0}h1{display:none}
- nav{margin:0;flex-wrap:nowrap}.long{display:none}.short{display:inline-block;min-width:26px}nav button{padding:0 9px;font-size:15px;white-space:nowrap}
+ header{padding:4px 8px 0;gap:0 8px}h1{display:none}#craft button{min-height:32px;padding:0 9px;font-size:13px}
+ nav{margin:0;flex-wrap:nowrap}.long{display:none}.short{display:inline-block;min-width:26px}nav button{padding:0 8px;font-size:14px;white-space:nowrap}
  #views{left:4px;bottom:0;flex-wrap:nowrap}#views button{padding:0 7px;font-size:14px;white-space:nowrap}
  aside{padding:52px 14px 0;gap:8px}
  #top{top:4px;right:8px}#top button{min-height:40px;padding:0 14px;font-size:15px}
@@ -107,11 +121,15 @@ body.bare #play2{display:block}
  #swatch h2{font-size:26px}
  #play2{right:8px;bottom:6px}
 }
+/* no room for both names, so show only the one you can switch to */
+@media(orientation:landscape) and (max-height:520px) and (max-width:780px){
+ #craft button[aria-pressed=true]{display:none}#craft button{color:var(--on)}
+}
 @media(orientation:landscape) and (max-height:520px) and (max-width:700px){
- nav button{padding:0 6px;font-size:14px}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 9px}
+ nav button{padding:0 5px;font-size:14px}header{gap:0 4px}#craft{padding:0}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 9px}
 }
 </style></head><body>
-<header><h1>Knitting teacher</h1><nav id="nav" aria-label="Lessons"></nav></header>
+<header><h1 id="title">Knitting teacher</h1><div id="craft" role="group" aria-label="Craft"><button data-c="knit" aria-pressed="true">Knit</button><button data-c="crochet" aria-pressed="false">Crochet</button></div><nav id="nav" aria-label="Lessons"></nav></header>
 <div id="top"><button id="music" aria-pressed="false" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button id="menu" aria-expanded="true" aria-controls="panel">Hide menu</button></div>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="3D view of the needles and yarn. Left and right arrow keys move through the stitch, space plays it."></canvas><div id="tags"></div><div id="wait">Winding the yarn…</div><div id="views"></div><button class="btn main" id="play2"></button><div id="insta" hidden><p>Want it bigger? Tap <b>⋯</b> and open this in your browser, then turn your phone sideways.</p><button aria-label="Close this tip">×</button></div></div>
 <aside id="panel">
@@ -135,6 +153,7 @@ body.bare #play2{display:block}
 </aside>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="geometry.js"></script>
+<script src="crochet.js"></script>
 <script src="look.js"></script>
 <script src="app.js"></script>
 </body></html>

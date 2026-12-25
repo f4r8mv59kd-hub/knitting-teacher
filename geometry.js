@@ -317,5 +317,5 @@ function ball(cx, cy, cz, r) {
 }
 
 const pose = (lesson, k, step, u) => lesson === 'knit' ? stitch(KNIT, k, step, u) : lesson === 'purl' ? stitch(PURL, k, step, u) : lesson === 'off' ? castOff(k, step, u) : lesson === 'fix' ? fix(step, u) : castOn(k, step, u);
-root.Knit = { pose, swatch, ball, thick, axis, rY, rN, N, R, ROW, H, ballAt: { knit: [5.1, -3.1, -2.3], fix: [5.1, -3.1, -2.3], off: [5.1, -3.1, -2.3], purl: [4.7, -3.2, 1.7], on: [2.6, -3.2, 1.7] } };
+root.Knit = { tools: { add, sub, mul, dot, cross, len, norm, mix, num, clamp, ez, seg, rad, track, catmull, fine }, pose, swatch, ball, thick, axis, rY, rN, N, R, ROW, H, ballAt: { knit: [5.1, -3.1, -2.3], fix: [5.1, -3.1, -2.3], off: [5.1, -3.1, -2.3], purl: [4.7, -3.2, 1.7], on: [2.6, -3.2, 1.7] } };
 })(typeof window !== 'undefined' ? window : globalThis);
