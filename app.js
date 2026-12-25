@@ -106,8 +106,10 @@ Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near:
 const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(5, 3, -7); scene.add(rim);
 
 const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), HK = new Look.Hook(world), CH = new Look.CrochetHook(world), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
-const grip = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 12, 36), new THREE.MeshBasicMaterial({ depthTest: false, transparent: true })); grip.renderOrder = 5; world.add(grip);
-const dotGeo = new THREE.SphereGeometry(.05, 10, 8), dotMat = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), dots = new THREE.InstancedMesh(dotGeo, dotMat, 20); dots.renderOrder = 4; dots.frustumCulled = false; world.add(dots);
+// the circle to drag and the dots ahead of it: see-through, and painted once where they overlap so they stay even
+const GUIDE = .5, guide = () => new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: GUIDE, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+const grip = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 12, 36), guide()); grip.renderOrder = 5; world.add(grip);
+const dotGeo = new THREE.SphereGeometry(.05, 10, 8), dotMat = guide(), dots = new THREE.InstancedMesh(dotGeo, dotMat, 20); dots.renderOrder = 4; dots.frustumCulled = false; world.add(dots);
 let col = {};
 function paint() { for (const c of ['old', 'red', 'pick', 'ink', 'panel', 'ground']) col[c] = css(c); Look.lacquer.color.copy(col.red); Look.studio(gl, scene, col.ground); grip.material.color.copy(col.ink); dotMat.color.copy(col.ink); placeBall(); dirty = true; }
 function placeBall() { if (lesson === 'fabric') return; const c = Knit.ballAt[lesson]; yBall.draw(Knit.ball(...c, 1.05), col.red, null, col.red); yBall.core.position.set(...c); yBall.core.scale.setScalar(.88); yBall.core.material.color.copy(col.red).multiplyScalar(.35); }
