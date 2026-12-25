@@ -236,30 +236,37 @@ function castOff(k, step, u) {
 const mids_ = (step, u) => step === 3 ? seg(u, .2, .8) : 0;
 
 // Casting on with thumb loops: k loops already on, one being made
-const CO = { T: [-.55, .1, 0], D: norm([-1, .1, 0]), gap: .62, cen: [-1.75, -1.15, .6], r: .8, from: -28, to: 388, lead: 14, slack: [-.7, -.95, .6] };
+const CO = { T: [-.55, .1, 0], D: norm([-1, .1, 0]), gap: .62, cen: [-1.75, -1.15, .6], r: .8, from: -28, to: 388, lead: 14, slack: [-1.15, -1.75, .75], under: 2 * rY + .01 };
 function castOn(k, step, u) {
   const n = needle(CO.T, CO.D), slide = step === 2 ? seg(u, .25, 1) : 0, C = [], tight = rN + rY + .01;
   // a place on a loop, by angle: in from the needle side, under, up, over, down, and across the front of its own start
-  const spot = (cen, X, U, F, r, spread, deg) => add(cen, add(mul(X, ((deg - CO.from) / (CO.to - CO.from) - .5) * spread), add(mul(U, -Math.cos(rad(deg)) * r), mul(F, Math.sin(rad(deg)) * r))));
-  const coil = (cen, X, U, F, r, spread, end) => Array.from({ length: 13 }, (_, i) => spot(cen, X, U, F, r, spread, num(CO.from, end, i / 12)));
+  const place = (cen, X, U, F, x, r, deg) => add(cen, add(mul(X, x), add(mul(U, -Math.cos(rad(deg)) * r), mul(F, Math.sin(rad(deg)) * r))));
+  // The crossing that holds the loop: the start comes in underneath the end, then the end comes forward and passes in front of the start.
+  // under is how far each steps out to clear the other, so the two never touch
+  const spot = (cen, X, U, F, r, spread, deg, under = 0) => place(cen, X, U, F, ((deg - CO.from) / (CO.to - CO.from) - .5) * spread, r + under * (1 - seg(deg, -5, 35) + seg(deg, 365, 392)), deg);
+  const coil = (cen, X, U, F, r, spread, end, under) => Array.from({ length: 17 }, (_, i) => spot(cen, X, U, F, r, spread, num(CO.from, end, i / 16), under));
+  // on the needle: the end goes left across the front of its own start, then back underneath the end of the next loop
+  const onN = (c, x, r, deg) => place(axis(n, 1.25 + (k - 1 - c + slide) * CO.gap), n.X, n.U, n.F, x, r, deg), over = c => onN(c, -.13, tight + CO.under, 42);
+  const tuck = c => [onN(c, -.27, tight + CO.under, 15), onN(c, -.4, tight + CO.under, -12), onN(c, -.54, tight + CO.under, -30)];
   const lead = (a, b, n = 4) => Array.from({ length: n - 1 }, (_, i) => (i + 1) / n).map(t => { const p = mix(a, b, t); p[1] -= .45 * t * (1 - t) * Math.max(0, len(sub(a, b)) - .8); return p; });
   // slip knot, tail and the loops already made
   const kx = add(axis(n, 1.25 + (k - 1 + slide) * CO.gap), [.02, -.5, 0]);
   C.push(add(kx, [.55, -1.7, .1]), add(kx, [.42, -1.2, .02]), add(kx, [.2, -.6, .05]));
   for (let i = 0; i <= 14; i++) { const t = .35 + i / 14 * 5.4; C.push(add(kx, [(Math.sin(t) + 1.6 * Math.sin(2 * t)) * .085, (Math.cos(t) - 1.6 * Math.cos(2 * t)) * .085, -Math.sin(3 * t) * .11])); }
-  for (let c = 0; c < k; c++) { const P = coil(axis(n, 1.25 + (k - 1 - c + slide) * CO.gap), n.X, n.U, n.F, tight, .22, CO.to); if (c) C.push(...lead(C[C.length - 1], P[0])); C.push(...P); }
+  for (let c = 0; c < k; c++) { const P = coil(axis(n, 1.25 + (k - 1 - c + slide) * CO.gap), n.X, n.U, n.F, tight, .22, CO.to, CO.under); if (c) C.push(...tuck(c - 1)); C.push(...P, over(c)); }
   // the new one: drawn as a big ring facing you, turned to face the tip, slipped on, then pulled small
   const on = step === 0 ? 0 : step === 1 ? u : 1, snug = step === 2 ? seg(u, .1, .85) : 0, yaw = seg(on, 0, .45) * Math.PI / 2;
   const X = mix([Math.sin(yaw), 0, Math.cos(yaw)], n.X, snug), F = mix([-Math.cos(yaw), 0, Math.sin(yaw)], n.F, snug), U = mix([0, 1, 0], n.U, snug);
-  const r = num(num(CO.r, .6, seg(on, .3, 1)), tight, snug), hung = s => sub(axis(n, s), [0, r - tight, 0]);
+  const r = num(CO.r, tight, snug), under = CO.under * seg(on, 0, .3), hung = s => sub(axis(n, s), [0, r - tight, 0]);
   const cen = step === 0 ? CO.cen : step === 1 ? track(u, [[0, CO.cen], [.42, [-1.6, -.1, .1]], [.6, [-1.15, -.05, 0]], [1, hung(1.25 - CO.gap)]], 1) : hung(1.25 - CO.gap + slide * CO.gap);
   const spread = num(.5, .22, step === 0 ? 0 : step === 1 ? seg(u, .3, 1) * .6 : .6 + .4 * snug), end = step === 0 ? num(CO.from, CO.to, u) : CO.to;
   const ringAt = deg => spot(CO.cen, [0, 0, 1], [0, 1, 0], [-1, 0, 0], CO.r, .5, deg), rest = ringAt(CO.from + CO.lead);
   const G = step === 0 ? ringAt(end + CO.lead) : step === 1 ? mix(ringAt(CO.to + CO.lead), CO.slack, seg(u, .1, 1)) : mix(CO.slack, rest, seg(u, 0, .95));
-  const P = coil(cen, X, U, F, r, spread, end); C.push(...lead(C[C.length - 1], P[0], 12)); const a0 = C.length * 5; C.push(...P);
-  C.push(...fine(P[12], [...hang(P[12], G, step === 0 ? 0 : .5), G, [-.75, -2.75, 1.3], [.4, -3.25, 1.6], [1.8, -3.35, 1.7]]));
-  const S = catmull(C, 5); settle([{ P: S, a: a0 - 14, b: a0 + 62, w: .35 }], [n], 8);
-  return { L: null, Rn: n, strands: [{ P: S, kind: 'new', joins: [], loose: [a0 - 2, a0 + 62], mark: [a0 - 2, a0 + 62], fade: step === 2 ? seg(u, .5, 1) : step === 0 ? 1 - seg(u, 0, .08) : 0 }], handle: step === 1 ? add(cen, mul(U, r)) : G, fresh: { G }, at: { k } };
+  const P = coil(cen, X, U, F, r, spread, end, under), last = P[P.length - 1], T = tuck(k - 1), turned = yaw / Math.PI * 2, via = place(cen, X, U, F, num(num(-.25, .3, turned), CO.gap - .54, snug * snug), r + num(.26, CO.under, snug), num(-58, num(-32, -30, snug), turned)), come = [...lead(C[C.length - 1], via, 3), via]; C.push(...come.map((p, i) => i < 2 ? mix(p, T[i], seg(snug, .5, 1)) : p)); const a0 = C.length * 5, a1 = a0 + (P.length - 1) * 5; C.push(...P);
+  const out = mix(mix(last, G, .1), place(cen, X, U, F, -.13, r + under, 42), snug); C.push(out);
+  C.push(...fine(out, [...hang(out, G, step === 0 ? 0 : .5), G, [-.75, -2.75, 1.3], [.4, -3.25, 1.6], [1.8, -3.35, 1.7]]));
+  const S = catmull(C, 5); settle([{ P: S, a: a0 - 14, b: a1 + 2, w: .35 }], [n], 8);
+  return { L: null, Rn: n, strands: [{ P: S, kind: 'new', joins: [], loose: [a0 - 2, a1 + 2], mark: [a0 - 2, a1 + 2], fade: step === 2 ? seg(u, .5, 1) : step === 0 ? 1 - seg(u, 0, .08) : 0 }], handle: step === 1 ? add(cen, mul(U, r)) : G, fresh: { G }, at: { k } };
 }
 
 // A dropped stitch: the loose loop, three rungs of unravelled yarn above it, and a crochet hook to climb back up
