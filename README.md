@@ -7,6 +7,8 @@ A static site with no build step. Open `index.html` through any local web server
 - `index.html`: page and styles
 - `app.js`: lessons and controls
 - `geometry.js`: where the yarn, needles and hook are at every moment
+- `crochet.js`: the crochet lessons: hook, hand and rows
+- `yarn-motion.js`: how the yarn moves in them, written by `sim/pack.cjs`
 - `look.js`: how they look: wool fibres, wood, light and shade
 - `hook.js`: the carved shape of the crochet hook, written by `blender/hook_maps.py`
 - `textures/`: wool, walnut and hook maps, rendered from the models in `blender/`
