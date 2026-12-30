@@ -211,7 +211,7 @@ class Needle {
 const hookGeo = (() => { const H = root.HOOK_SHAPE, R = H.rows, S = H.sides, W = S + 1, raw = atob(H.data), b = new Uint8Array(raw.length); for (let i = 0; i < b.length; i++) b[i] = raw.charCodeAt(i);
   const q = new Int16Array(b.buffer), pos = new Float32Array(R * W * 3), uv = new Float32Array(R * W * 2), open = new Float32Array(R * W), idx = [];
   for (let i = 0, n = 0; i < R; i++) for (let j = 0; j < W; j++, n++) { pos[n * 3] = q[n * 4] / 6e4; pos[n * 3 + 1] = -q[n * 4 + 2] / 3500; pos[n * 3 + 2] = q[n * 4 + 1] / 6e4; open[n] = q[n * 4 + 3] / 3e4; uv[n * 2] = Math.min(.9995, Math.max(.0005, H.u[i])); uv[n * 2 + 1] = j / S; }
-  for (let i = 0; i < R - 1; i++) for (let j = 0; j < S; j++) { const a = i * W + j, c = a + W; idx.push(a, c, a + 1, c, c + 1, a + 1); }
+  for (let i = 0; i < R - 1; i++) for (let j = 0; j < S; j++) { const a = i * W + j, c = a + W; idx.push(a, a + 1, c, c, a + 1, c + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aOpen', new THREE.BufferAttribute(open, 1)); g.setIndex(idx); g.computeVertexNormals();
   // the two edges of the sheet meet at the back: give them one direction there
   const N = g.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3(); for (let i = 0; i < R; i++) { v.fromBufferAttribute(N, i * W).add(w.fromBufferAttribute(N, i * W + S)).normalize(); if (!i) v.set(0, 1, 0); if (i === R - 1) v.set(0, -1, 0);
