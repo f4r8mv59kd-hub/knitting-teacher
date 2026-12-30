@@ -122,7 +122,7 @@ const sun = new THREE.DirectionalLight(0xfff3e0, 3.1); sun.position.set(-4, 9, 7
 Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 25 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3.2; scene.add(sun);
 const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(5, 3, -7); scene.add(rim);
 
-const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), HK = new Look.Hook(world), CH = new Look.CrochetHook(world), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
+const NL = new Look.Needle(world), NR = new Look.Needle(world, .37), HK = new Look.Hook(world, .8), CH = new Look.Hook(world), yOld = new Look.Yarn(world), yNew = new Look.Yarn(world), yBall = new Look.Yarn(world, { plain: true, still: true, fuzz: .6, core: true }), ySw = new Look.Yarn(fabric, { still: true });
 // the circle to drag and the dots ahead of it: see-through, and painted once where they overlap so they stay even
 const GUIDE = .5, guide = () => new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: GUIDE, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
 const grip = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 12, 36), guide()); grip.renderOrder = 5; world.add(grip);
@@ -155,7 +155,7 @@ function draw() {
   const o = P.strands.find(s => s.kind === 'old'), n = P.strands.find(s => s.kind === 'new');
   yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick, Knit.rY, o.joins);
   yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.new, n.show || lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.new, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
-  Look.shade([yOld, yNew, yBall], [NL, NR], toEye.setFromMatrix4(eye.multiplyMatrices(cam.matrixWorldInverse, world.matrixWorld)));
+  Look.shade([yOld, yNew, yBall], [NL, NR, HK, CH], toEye.setFromMatrix4(eye.multiplyMatrices(cam.matrixWorldInverse, world.matrixWorld)));
   grip.visible = dots.visible = !finished; grip.position.set(...P.handle); grip.scale.setScalar(craft === 'crochet' ? .8 : 1); grip.quaternion.copy(cam.quaternion); if (left) { grip.quaternion.y *= -1; grip.quaternion.z *= -1; }
   const M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); const n0 = pathDots.length - 1, [la, lb] = leg(); for (let i = 0; i < 20; i++) { const q = la + (lb - la) * (i + 1) / 20; dots.setMatrixAt(i, n0 > 0 && q > u + .03 * (lb - la) ? M.makeTranslation(...pathDots[Math.min(n0, Math.round(q * n0 - 1e-3))]) : Z); } dots.instanceMatrix.needsUpdate = true;
   const w = stage.clientWidth, away = w < 500 ? 2.2 : 3.1;

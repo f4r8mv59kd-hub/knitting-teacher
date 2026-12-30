@@ -11,9 +11,9 @@ let level = phone ? 1 : 2;
 
 /* ---------- textures ---------- */
 const flat = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
-const maps = { woolN: { value: flat(128, 128, 255) }, woolD: { value: flat(180, 128, 128) }, wood: { value: flat(120, 80, 55) }, woodS: { value: flat(128, 128, 90) } };
-const waits = Object.entries({ woolN: 'wool-normal', woolD: 'wool-data', wood: 'walnut-color', woodS: 'walnut-surface' }).map(([k, f]) => new Promise(done => new THREE.TextureLoader().load(`textures/${f}.webp`, t => {
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'wood') t.colorSpace = THREE.SRGBColorSpace; maps[k].value = t; done(); }, undefined, done)));
+const maps = { woolN: { value: flat(128, 128, 255) }, woolD: { value: flat(180, 128, 128) }, wood: { value: flat(120, 80, 55) }, woodS: { value: flat(128, 128, 90) }, hook: { value: flat(120, 80, 55) }, hookS: { value: flat(128, 128, 90) } };
+const waits = Object.entries({ woolN: 'wool-normal', woolD: 'wool-data', wood: 'walnut-color', woodS: 'walnut-surface', hook: 'hook-color', hookS: 'hook-surface' }).map(([k, f]) => new Promise(done => new THREE.TextureLoader().load(`textures/${f}.webp`, t => {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (k === 'wood' || k === 'hook') t.colorSpace = THREE.SRGBColorSpace; maps[k].value = t; done(); }, undefined, done)));
 
 /* ---------- strands ---------- */
 // Each strand is a line of rings. Their places go to the graphics chip in a texture, three texels a ring:
@@ -183,18 +183,20 @@ const needleGeo = (() => { const pts = [new THREE.Vector2(0, .032)]; for (let i 
 const turned_ = (pts, n = 48) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n);
 const capGeo = turned_([[0, -.60], [.10, -.592], [.20, -.565], [.29, -.51], [.35, -.43], [.375, -.34], [.36, -.25], [.31, -.17], [.25, -.11], [.225, -.07], [.225, -.03]]);
 const collarGeo = turned_([[.18, -.05], [.232, -.045], [.24, -.03], [.225, -.015], [.225, .02], [.24, .035], [.24, .05], [.225, .065], [.225, .10], [.215, .115], [.18, .118]]);
-const woodMat = u => { const m = new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: .42, clearcoatRoughness: .24, envMapIntensity: 1.1 });
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u, { uWood: maps.wood, uWoodS: maps.woodS });
-    s.vertexShader = swap(s.vertexShader, [[inc('common'), inc('common') + 'varying vec3 vRound, vLong; varying vec2 vPeel; uniform float uTurn; varying float vAlong;'],
-      [inc('begin_vertex'), inc('begin_vertex') + 'float ga = atan(position.z, position.x); vRound = mat3(modelViewMatrix) * vec3(-sin(ga), 0., cos(ga)); vLong = mat3(modelViewMatrix) * vec3(0., -1., 0.); vAlong = -position.y; vPeel = vec2(clamp(-position.y / 10., .0005, 1.), uv.x + uTurn);']]);
-    s.fragmentShader = swap(s.fragmentShader, [[inc('common'), inc('common') + 'varying vec3 vRound, vLong; varying vec2 vPeel; varying float vAlong; uniform sampler2D uWood, uWoodS; uniform highp sampler2D uGrip; float shutN = 1.;'],
+// carved: the crochet hook. Its wood is peeled off its own carved shape, so the grain opens where the knife went in
+const woodMat = (u, carved) => { const m = new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: carved ? .5 : .42, clearcoatRoughness: carved ? .2 : .24, envMapIntensity: 1.1 });
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u, carved ? { uWood: maps.hook, uWoodS: maps.hookS } : { uWood: maps.wood, uWoodS: maps.woodS });
+    s.vertexShader = swap(s.vertexShader, [[inc('common'), inc('common') + 'varying vec3 vRound, vLong; varying vec2 vPeel; uniform float uTurn; varying float vAlong, vOpen;' + (carved ? 'attribute float aOpen;' : '')],
+      [inc('begin_vertex'), inc('begin_vertex') + (carved ? 'vec3 lo_ = normalize(vec3(0., -1., 0.) + objectNormal * objectNormal.y + 1e-5), gr_ = cross(lo_, objectNormal); vPeel = uv; vOpen = aOpen;'
+        : 'float ga = atan(position.z, position.x); vec3 gr_ = vec3(-sin(ga), 0., cos(ga)), lo_ = vec3(0., -1., 0.); vPeel = vec2(clamp(-position.y / 10., .0005, 1.), uv.x + uTurn); vOpen = 1.;') + 'vRound = mat3(modelViewMatrix) * gr_; vLong = mat3(modelViewMatrix) * lo_; vAlong = -position.y;']]);
+    s.fragmentShader = swap(s.fragmentShader, [[inc('common'), inc('common') + 'varying vec3 vRound, vLong; varying vec2 vPeel; varying float vAlong, vOpen; uniform sampler2D uWood, uWoodS; uniform highp sampler2D uGrip; float shutN = 1.;'],
       [inc('map_fragment'), 'vec3 ws = texture2D(uWoodS, vPeel).rgb; diffuseColor.rgb *= texture2D(uWood, vPeel, -.5).rgb;'],
       [inc('roughnessmap_fragment'), 'float roughnessFactor = clamp(ws.b + .08, .05, 1.);'],
-      [inc('normal_fragment_maps'), `vec3 smoothN = normal; normal = normalize(normal + (normalize(vLong) * (ws.r - .502) + normalize(vRound) * (ws.g - .502)) * 1.5);
-        vec4 gr = texture2D(uGrip, vec2(clamp(vAlong / ${NEEDLE.toFixed(1)}, 0., 1.), .5)); shutN = clamp(1. - gr.w - dot(smoothN, gr.xyz), .12, 1.);`],
+      [inc('normal_fragment_maps'), `vec3 smoothN = normal; normal = normalize(normal + (normalize(vLong) * (ws.r - .502) + normalize(vRound) * (ws.g - .502)) * ${carved ? '2.2' : '1.5'});
+        vec4 gr = texture2D(uGrip, vec2(clamp(vAlong / ${NEEDLE.toFixed(1)}, 0., 1.), .5)); shutN = clamp(1. - gr.w - dot(smoothN, gr.xyz), .12, 1.) * vOpen;`],
       [inc('clearcoat_normal_fragment_maps'), 'clearcoatNormal = normalize(mix(smoothN, normal, .35));'],
       [inc('aomap_fragment'), 'reflectedLight.indirectDiffuse *= shutN; reflectedLight.indirectSpecular *= shutN; clearcoatSpecularIndirect *= shutN; reflectedLight.directDiffuse *= mix(1., shutN, .35);']]); };
-  m.customProgramCacheKey = () => 'wood'; return m; };
+  m.customProgramCacheKey = () => carved ? 'carved' : 'wood'; return m; };
 const brass = new THREE.MeshStandardMaterial({ color: 0xd9a648, roughness: .26, metalness: 1 }), lacquer = new THREE.MeshPhysicalMaterial({ roughness: .5, clearcoat: 1, clearcoatRoughness: .08 });
 class Needle {
   constructor(parent, turn = 0) {
@@ -205,36 +207,22 @@ class Needle {
   put(n) { this.n = n; this.o.visible = !!n; if (n) { this.o.position.set(...n.T); this.o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...n.D)); } }
 }
 
-/* ---------- a crochet hook: brass, with a walnut handle ---------- */
+/* ---------- crochet hooks: walnut, turned and carved in blender/hook_shape.py, with a brass band ---------- */
+const hookGeo = (() => { const H = root.HOOK_SHAPE, R = H.rows, S = H.sides, W = S + 1, raw = atob(H.data), b = new Uint8Array(raw.length); for (let i = 0; i < b.length; i++) b[i] = raw.charCodeAt(i);
+  const q = new Int16Array(b.buffer), pos = new Float32Array(R * W * 3), uv = new Float32Array(R * W * 2), open = new Float32Array(R * W), idx = [];
+  for (let i = 0, n = 0; i < R; i++) for (let j = 0; j < W; j++, n++) { pos[n * 3] = q[n * 4] / 6e4; pos[n * 3 + 1] = -q[n * 4 + 2] / 3500; pos[n * 3 + 2] = q[n * 4 + 1] / 6e4; open[n] = q[n * 4 + 3] / 3e4; uv[n * 2] = Math.min(.9995, Math.max(.0005, H.u[i])); uv[n * 2 + 1] = j / S; }
+  for (let i = 0; i < R - 1; i++) for (let j = 0; j < S; j++) { const a = i * W + j, c = a + W; idx.push(a, c, a + 1, c, c + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aOpen', new THREE.BufferAttribute(open, 1)); g.setIndex(idx); g.computeVertexNormals();
+  // the two edges of the sheet meet at the back: give them one direction there
+  const N = g.attributes.normal, v = new THREE.Vector3(), w = new THREE.Vector3(); for (let i = 0; i < R; i++) { v.fromBufferAttribute(N, i * W).add(w.fromBufferAttribute(N, i * W + S)).normalize(); if (!i) v.set(0, 1, 0); if (i === R - 1) v.set(0, -1, 0);
+    for (const j of i && i < R - 1 ? [0, S] : Array.from({ length: W }, (_, j) => j)) N.setXYZ(i * W + j, v.x, v.y, v.z); } return g; })();
+const bandGeo = turned_([[.15, -2.915], [.196, -2.91], [.206, -2.895], [.206, -2.865], [.194, -2.85], [.190, -2.835], [.190, -2.70], [.194, -2.685], [.203, -2.67], [.203, -2.645], [.194, -2.63], [.18, -2.622], [.15, -2.62]], 64);
 class Hook {
-  constructor(parent) { this.o = new THREE.Group(); for (const [geo, mat] of this.build()) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; this.o.add(m); } parent.add(this.o); }
-  build() {
-    const bend = new THREE.CatmullRomCurve3([[0, -2.6, 0], [0, -1.2, 0], [0, -.3, 0], [0, -.13, .002], [0, -.045, .025], [0, -.01, .075], [0, -.03, .125], [0, -.062, .15]].map(p => new THREE.Vector3(...p)), false, 'centripetal');
-    // a tube along the bend, thinner behind the hook and rounded at its point
-    const S = 24, M = 90, pts = [], idx = [], p = new THREE.Vector3(), t = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), B = new THREE.Vector3();
-    for (let i = 0; i <= M; i++) { const q = i / M, at = 1 - Math.pow(1 - q, 2.2); bend.getPointAt(at, p); bend.getTangentAt(at, t); B.crossVectors(t, X); const back = Math.min(1, Math.max(0, (-p.y - .3) / 1.1)), end = Math.min(1, (M - i) / 9), r = (.06 + .045 * back * back * (3 - 2 * back)) * Math.sqrt(Math.max(0, 1 - (1 - end) * (1 - end)));
-      for (let j = 0; j <= S; j++) { const a = j / S * 2 * Math.PI; pts.push(p.x + X.x * Math.cos(a) * r, p.y + B.y * Math.sin(a) * r, p.z + B.z * Math.sin(a) * r); } }
-    for (let i = 0; i < M; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
-    const wood = turned_([[0, -5.6], [.09, -5.58], [.15, -5.5], [.18, -5.35], [.185, -4.6], [.165, -3.6], [.175, -2.9], [.165, -2.62], [.12, -2.55]]), ring = turned_([[.10, -2.62], [.175, -2.6], [.18, -2.55], [.15, -2.5], [.105, -2.47]]);
-    return [[g, brass], [wood, woodMat({ uGrip: { value: none }, uTurn: { value: .15 } })], [ring, brass]]; }
-  put(h) { this.o.visible = !!h; if (h) { const Y = new THREE.Vector3(...h.D), Z = new THREE.Vector3(...h.U); this.o.position.set(...h.T); this.o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z)); } }
-}
-
-// a chunkier one for the crochet lessons: a round metal shaft with a notch cut in it, and a soft handle
-const metal = new THREE.MeshStandardMaterial({ color: 0xf0ede6, roughness: .2, metalness: 1 }), rubber = new THREE.MeshPhysicalMaterial({ color: 0xffc22e, roughness: .55, clearcoat: .35, clearcoatRoughness: .4 });
-class CrochetHook extends Hook {
-  build() {
-    const S = 48, R = .15, len = 4.2, rows = [], pts = [], idx = [], step = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    for (let i = 0; i <= 14; i++) rows.push(.17 * (1 - Math.cos(i / 14 * Math.PI / 2))); for (let s = .185; s < .85; s += .0125) rows.push(s); for (let s = .9; s <= len; s += .15) rows.push(s);
-    for (const s of rows) { const nose = s < .17 ? Math.sqrt(1 - (1 - s / .17) ** 2) : 1, r = (.132 + (R - .132) * step((s - .3) / .5)) * nose, floor = s < .3 ? 1 - 1.22 * step((s - .225) / .075) : -.22 + 1.22 * step((s - .42) / .3);
-      for (let j = 0; j <= S; j++) { const a = j / S * 2 * Math.PI, y = Math.sin(a), lim = floor; pts.push(Math.cos(a) * r, -s, Math.min(y, lim) * r); } }
-    for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals(); // the seam is at the side, where the shaft is plain
-    const grip = turned_([[0, -9.2], [.14, -9.17], [.23, -9.05], [.27, -8.8], [.275, -8.2], [.25, -7], [.27, -6], [.31, -5.2], [.30, -4.6], [.26, -4.2], [.22, -4.02], [.165, -3.96], [.15, -3.95]]), collar = turned_([[.15, -4.05], [.21, -4.0], [.215, -3.93], [.19, -3.88], [.15, -3.86]]);
-    return [[g, metal], [grip, rubber], [collar, metal]];
-  }
+  constructor(parent, size = 1) {
+    this.size = size; this.grip = new Float32Array(RINGS * 4); this.half = new Uint16Array(RINGS * 4); this.tex = new THREE.DataTexture(this.half, RINGS, 1, THREE.RGBAFormat, THREE.HalfFloatType); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
+    this.o = new THREE.Group(); this.o.scale.setScalar(size); for (const [g, mat] of [[hookGeo, woodMat({ uGrip: { value: this.tex }, uTurn: { value: 0 } }, true)], [bandGeo, brass]]) { const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; this.o.add(m); } parent.add(this.o); }
+  thick(s) { return Math.min(.15, .06 + s * .5) * this.size; }
+  put(h) { this.n = h; this.o.visible = !!h; if (h) { const Y = new THREE.Vector3(...h.D), Z = new THREE.Vector3(...h.U); this.o.position.set(...h.T); this.o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y, Z), Y, Z)); } }
 }
 
 /* ---------- soft shade where things touch ---------- */
@@ -247,13 +235,13 @@ function shade(yarns, needles, view) {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const L = grid.get(hashOf(p.x + a * CELL, p.yy + b * CELL, p.z + c * CELL)); if (!L) continue;
       for (const q of L) { if (q.k === p.k && Math.abs(q.i - p.i) < 9) continue; const x = q.x - p.x, y = q.yy - p.yy, z = q.z - p.z, d2 = x * x + y * y + z * z; if (d2 > CELL * CELL) continue; const d = Math.sqrt(d2) || 1e-3, w = q.l * .2 / (Math.PI * Math.max(d2, .026)) * (1 - d2 / (CELL * CELL)) * 1.25;
         v[0] += x / d * w * .5; v[1] += y / d * w * .5; v[2] += z / d * w * .5; v[3] += w * .25; } }
-    for (const n of needles) { if (!n.n) continue; const T = n.n.T, D = n.n.D, x = p.x - T[0], y = p.yy - T[1], z = p.z - T[2], s = -(x * D[0] + y * D[1] + z * D[2]); if (s < -.15 || s > NEEDLE) continue; const rx = -(x + D[0] * s), ry = -(y + D[1] * s), rz = -(z + D[2] * s), d = Math.hypot(rx, ry, rz) || 1e-3; if (d > 1) continue; const w = Math.min(1, Knit.thick(Math.max(0, s)) / d) * (1 - d); v[0] += rx / d * w * .5; v[1] += ry / d * w * .5; v[2] += rz / d * w * .5; v[3] += w * .25; } }
+    for (const n of needles) { if (!n.n) continue; const T = n.n.T, D = n.n.D, x = p.x - T[0], y = p.yy - T[1], z = p.z - T[2], s = -(x * D[0] + y * D[1] + z * D[2]); if (s < -.15 || s > NEEDLE) continue; const rx = -(x + D[0] * s), ry = -(y + D[1] * s), rz = -(z + D[2] * s), d = Math.hypot(rx, ry, rz) || 1e-3; if (d > 1) continue; const w = Math.min(1, (n.thick ? n.thick(Math.max(0, s)) : Knit.thick(Math.max(0, s))) / d) * (1 - d); v[0] += rx / d * w * .5; v[1] += ry / d * w * .5; v[2] += rz / d * w * .5; v[3] += w * .25; } }
   for (const p of pts) { const D = p.y.data, n = p.y.n; for (let j = 0; j < STEP && p.i + j < n; j++) D.set(p.v, (p.i + j) * 12 + 8); }
   for (const y of yarns) { const D = y.data; for (let i = 1; i < y.n - 1; i += 2) for (let k = 8; k < 12; k++) D[i * 12 + k] = (D[i * 12 + k - 12] + D[i * 12 + k + 12]) / 2; y.u.uRope.value.needsUpdate = true; if (y.opt.still) y.still = true; }
   const V = new THREE.Vector3();
   for (const n of needles) { if (!n.n) continue; const G = n.grip.fill(0), T = n.n.T, D = n.n.D;
     for (const p of pts) { const x = p.x - T[0], y = p.yy - T[1], z = p.z - T[2], s = -(x * D[0] + y * D[1] + z * D[2]); if (s < -.5 || s > NEEDLE + .5) continue; const rx = x + D[0] * s, ry = y + D[1] * s, rz = z + D[2] * s, d = Math.hypot(rx, ry, rz) || 1e-3; if (d > .75) continue;
-      const g = Math.max(.02, d - Knit.rN), c = s / NEEDLE * (RINGS - 1); for (let i = Math.max(0, Math.ceil(c - 6)); i <= Math.min(RINGS - 1, c + 6); i++) { const e = (i - c) * NEEDLE / (RINGS - 1), w = p.l * .2 / (Math.PI * (g * g + e * e + .012)) * .75, o = i * 4; G[o] += rx / d * w * .5; G[o + 1] += ry / d * w * .5; G[o + 2] += rz / d * w * .5; G[o + 3] += w * .25; } }
+      const g = Math.max(.02, d - (n.size ? .15 * n.size : Knit.rN)), c = s / (n.size || 1) / NEEDLE * (RINGS - 1); for (let i = Math.max(0, Math.ceil(c - 6)); i <= Math.min(RINGS - 1, c + 6); i++) { const e = (i - c) * NEEDLE / (RINGS - 1), w = p.l * .2 / (Math.PI * (g * g + e * e + .012)) * (n.size ? .42 : .75), o = i * 4; G[o] += rx / d * w * .5; G[o + 1] += ry / d * w * .5; G[o + 2] += rz / d * w * .5; G[o + 3] += w * .25; } }
     // the needle's shader works in the camera's directions
     for (let i = 0; i < RINGS; i++) { const o = i * 4; V.set(G[o], G[o + 1], G[o + 2]).applyMatrix3(view); n.half[o] = THREE.DataUtils.toHalfFloat(V.x); n.half[o + 1] = THREE.DataUtils.toHalfFloat(V.y); n.half[o + 2] = THREE.DataUtils.toHalfFloat(V.z); n.half[o + 3] = THREE.DataUtils.toHalfFloat(Math.min(1, G[o + 3])); } n.tex.needsUpdate = true; }
 }
@@ -272,5 +260,5 @@ function studio(gl, scene, page) {
 let slow = 0, seen = 0;
 function pace(dt) { if (dt > 1) return false; seen++; if (dt > .034) slow++; if (seen < 40 && slow < 26) return false; const bad = slow > 25; seen = slow = 0; if (bad && level) { level--; return true; } return false; }
 
-root.Look = { Yarn, Needle, Hook, CrochetHook, rubber, shade, studio, pace, lacquer, ready: Promise.all(waits), pixels: () => Math.min(devicePixelRatio, LEVELS[level].px), get level() { return level; }, set level(v) { level = v; } };
+root.Look = { Yarn, Needle, Hook, shade, studio, pace, lacquer, ready: Promise.all(waits), pixels: () => Math.min(devicePixelRatio, LEVELS[level].px), get level() { return level; }, set level(v) { level = v; } };
 })(window);

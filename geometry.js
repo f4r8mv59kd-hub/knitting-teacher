@@ -329,7 +329,7 @@ function knitOn(k, step, u) {
 
 // A dropped stitch: the loose loop, three rungs of unravelled yarn above it, and a crochet hook to climb back up
 const FIX = (() => { const D = norm([-.2, .27, -.9]), U = norm(sub([0, 1, 0], mul(D, D[1])));
-  return { D, U, k: 2, base: 1, rungs: 3, sink: .16, reach: .17, sag: .17, tip: [[0, [-.35, 0, 0]], [.36, [-.19, 0, 0]], [.92, [1.15, 0, 0]], [1, [1.15, 0, 0]]],
+  return { D, U, k: 2, base: 1, rungs: 3, sink: .076, reach: .28, sag: .17, tip: [[0, [-.35, 0, 0]], [.36, [-.19, 0, 0]], [.92, [1.15, 0, 0]], [1, [1.15, 0, 0]]],
     // where the yarn in the hook sits, measured from the foot of the loose loop
     into: [[0, [.85, .56, .9]], [.4, [.3, .56, .66]], [.62, [-.02, .70, .06]], [.86, [-.05, .82, -.54]], [1, [-.05, .80, -.28]]],
     next: [[0, [0, .88, .1]], [.3, [.06, .66, .34]], [.58, [-.03, .72, 0]], [.84, [-.05, .82, -.54]], [1, [-.05, .80, -.28]]],
