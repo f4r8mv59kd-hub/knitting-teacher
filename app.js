@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('knit.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('knit.' + k, JSON.stringify(v)); } catch {} } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- lessons. {R} {L} are the hands' needles, {r} {l} directions, {cc} the way round ---------- */
+/* ---------- lessons. {R} {L} are the hands' needles, {r} {l} directions, {cc} the way round, {new} {old} the yarn colours ---------- */
 const LESSONS = {
   on: { name: 'Cast on', start: 2, end: 8, intro: 'Put the first row of loops on a needle. This is the thumb loop, the quickest way to begin. White is the loop you’re making.', unit: 'loops on the needle',
     steps: [
@@ -16,24 +16,24 @@ const LESSONS = {
     steps: [
       ['In', 'Yarn at the back. Slide the {R} needle into the front of the white loop, from {l} to {r}, and under the {L} needle.', 'This is the start of a knit stitch. The needles make an X with the {R} one behind.', '{R} needle'],
       ['Around', 'Take the yarn {cc} round the tip of the {R} needle: behind it, forward between the two needles, and off to the {r}.', 'Keep it lightly snug so the wrap stays put.', 'Yarn'],
-      ['Through', 'Draw the {R} needle back so its tip brings the red loop through to the front. Pull that loop long.', 'Leave the white loop on the {L} needle. That’s the one difference from a knit stitch.', '{R} needle'],
+      ['Through', 'Draw the {R} needle back so its tip brings the {new} loop through to the front. Pull that loop long.', 'Leave the white loop on the {L} needle. That’s the one difference from a knit stitch.', '{R} needle'],
       ['On', 'Turn the {R} needle to point up, so the loop gets a little twist. Slip the {L} tip up into it, behind the {R} needle, then take the {R} needle out.', 'Pulling the loop long first makes this easier.', '{R} needle'],
       ['Snug', 'Pull the ball end until the new loop sits neatly beside the last one.', 'Snug, not tight. The next loop has to be knitted out of this one.', 'Yarn']],
     done: 'That’s a row of loops, already on the {L} needle and ready to knit. Go to Knit.',
     more: ['How to start', 'Make a slip knot, leaving a tail of about 15 cm (6 in), and put it on the {L} needle. Knit your first loop out of the slip knot, then each new one out of the loop before it. The slip knot counts as a loop.'] },
-  knit: { name: 'Knit', start: 2, end: 7, intro: 'Blue is what you’ve already knitted. Red is the yarn you’re working with. White is the stitch you’re on.', unit: 'stitches on the {R} needle',
+  knit: { name: 'Knit', start: 2, end: 7, intro: '{Old} is what you’ve already knitted. {New} is the yarn you’re working with. White is the stitch you’re on.', unit: 'stitches on the {R} needle',
     steps: [
       ['In', 'Yarn at the back. Slide the {R} needle into the front of the white stitch, from {l} to {r}, and under the {L} needle.', 'The needles make an X with the {R} one behind. If it’s in front, you’re set up to purl.', '{R} needle'],
       ['Around', 'Take the yarn {cc} round the tip of the {R} needle: behind it, forward between the two needles, and off to the {r}.', 'Keep it lightly snug. Going round the other way twists the stitch.', 'Yarn'],
-      ['Through', 'Draw the {R} needle back and down until its tip ducks under the {L} needle, bringing the red loop to the front.', 'This is where loops get lost. Move slowly and keep the yarn snug.', '{R} needle'],
-      ['Off', 'Slide the white stitch off the end of the {L} needle. The red loop stays on the {R} one.', 'The old stitch now hangs under the new one and can’t unravel. Let go of just one.', '{R} needle']],
+      ['Through', 'Draw the {R} needle back and down until its tip ducks under the {L} needle, bringing the {new} loop to the front.', 'This is where loops get lost. Move slowly and keep the yarn snug.', '{R} needle'],
+      ['Off', 'Slide the white stitch off the end of the {L} needle. The {new} loop stays on the {R} one.', 'The old stitch now hangs under the new one and can’t unravel. Let go of just one.', '{R} needle']],
     done: 'Row finished. Swap hands so the full needle is on the {l}, and start again.',
     more: ['If it goes wrong', 'A stitch fell off: put the {L} needle back through the loop before it drops any further. An extra stitch appeared: you probably wrapped the yarn twice, or brought it over the needle between stitches. Too tight to get in: hold the yarn looser on the next row.'] },
   purl: { name: 'Purl', start: 2, end: 7, intro: 'A purl is a knit stitch made from the other side. Knit leaves a V facing you, purl leaves a bump.', unit: 'stitches on the {R} needle',
     steps: [
       ['In', 'Yarn at the front. Slide the {R} needle into the white stitch from {r} to {l}, so its tip comes out in front of the {L} needle.', 'The X is the other way round from knitting: the {R} needle is in front.', '{R} needle'],
       ['Around', 'Take the yarn over the top of the {R} needle, down between the two needles, and back under to the front.', 'It’s {cc} again, the same as knitting.', 'Yarn'],
-      ['Through', 'Push the tip down and away from you, out of the white stitch, so the red loop goes through to the back.', 'Lean the tip against the {L} needle to keep hold of the loop.', '{R} needle'],
+      ['Through', 'Push the tip down and away from you, out of the white stitch, so the {new} loop goes through to the back.', 'Lean the tip against the {L} needle to keep hold of the loop.', '{R} needle'],
       ['Off', 'Slide the white stitch off the end of the {L} needle.', 'Look for the bump sitting under the new loop. That’s a purl.', '{R} needle']],
     done: 'Row finished. Swap hands so the full needle is on the {l}, and start again.',
     more: ['Moving the yarn between knit and purl', 'Yarn goes to the back to knit and to the front to purl. When you switch in the middle of a row, move it between the needle tips, not over the top of the needle. Over the top makes an extra stitch and a hole.'] },
@@ -62,7 +62,7 @@ const LESSONS = {
       ['Through', 'Catch the yarn in the notch and pull it through the white loop. The old loop slips off over the tip.', 'Keep it loose. You need to fit the hook back into these on the next row.', 'Hook']],
     done: 'That’s a chain. Your first row of stitches is worked back along it.',
     more: ['Starting and counting', 'Start with a slip knot on the hook. When you count your chains, leave out the knot and the loop that’s on the hook. Each finished chain looks like a little V.'] },
-  single: { craft: 'crochet', name: 'Single crochet', short: 'Single', start: 2, end: 7, long: { 3: [2, 6] }, intro: 'The short, firm stitch used for toys and baskets. Violet is the last row, orange is your yarn, and white is the stitch you’re working into.', unit: 'stitches made',
+  single: { craft: 'crochet', name: 'Single crochet', short: 'Single', start: 2, end: 7, long: { 3: [2, 6] }, intro: 'The short, firm stitch used for toys and baskets. {Old} is the last row, {new} is your yarn, and white is the stitch you’re working into.', unit: 'stitches made',
     steps: [
       ['In', 'Slide the hook under both white loops, from front to back.', 'Go under both sides of the V. Catching only one leaves a ridge.', 'Hook'],
       ['Over', 'Behind the work, bring the yarn up and over the hook.', 'The yarn goes over the hook from back to front, the same as in a chain.', 'Yarn'],
@@ -100,10 +100,16 @@ const PATS = {
 };
 const make = f => Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => +f(r, c)));
 
+/* ---------- yarn colours: [on a light page, on a dark one]. No white, cream or yellow: white marks the stitch being worked ---------- */
+const YARNS = { red: ['#d4173f', '#ff4f70'], pink: ['#d9489a', '#ff86c3'], orange: ['#f2762e', '#ff8a45'], green: ['#3f8f3a', '#6fc163'], teal: ['#0f8285', '#35b8b5'], blue: ['#3a7fc0', '#69abe4'], violet: ['#7a5cc9', '#9b80ea'], gray: ['#5a5f6b', '#9aa1ad'] };
+const YARN0 = { knit: { new: 'red', old: 'blue' }, crochet: { new: 'orange', old: 'violet' } };
+
 /* ---------- state ---------- */
 let lesson = store.get('lesson', 'knit'); if (!LESSONS[lesson]) lesson = 'knit';
 let craft = craftOf(lesson), left = store.get('left', false), speed = store.get('speed', 1), keep = store.get('keep', false);
 let grid = store.get('grid', null); if (!Array.isArray(grid) || grid.length !== 8) grid = make(PATS['Rib 2×2'][1]);
+const yarnOf = c => { const y = store.get('yarn.' + c, null); return YARNS[y?.new] && YARNS[y?.old] && y.new !== y.old ? { new: y.new, old: y.old } : { ...YARN0[c] }; };
+let yarn = yarnOf(craft);
 let k = 2, step = 0, u = 0, playing = false, finished = false, turned = false, history = [], dirty = true, pathDots = [];
 const hash = () => { const h = location.hash.slice(1); if (LESSONS[h] && h !== lesson) open(h); };
 
@@ -122,8 +128,8 @@ const GUIDE = .5, guide = () => new THREE.MeshBasicMaterial({ depthTest: false, 
 const grip = new THREE.Mesh(new THREE.TorusGeometry(.3, .055, 12, 36), guide()); grip.renderOrder = 5; world.add(grip);
 const dotGeo = new THREE.SphereGeometry(.05, 10, 8), dotMat = guide(), dots = new THREE.InstancedMesh(dotGeo, dotMat, 20); dots.renderOrder = 4; dots.frustumCulled = false; world.add(dots);
 let col = {};
-function paint() { for (const c of ['old', 'red', 'pick', 'ink', 'panel', 'ground']) col[c] = css(c); Look.lacquer.color.copy(col.red); Look.studio(gl, scene, col.ground); grip.material.color.copy(col.ink); dotMat.color.copy(col.ink); placeBall(); dirty = true; }
-function placeBall() { if (lesson === 'fabric') return; const c = Knit.ballAt[lesson]; yBall.draw(Knit.ball(...c, 1.05), col.red, null, col.red); yBall.core.position.set(...c); yBall.core.scale.setScalar(.88); yBall.core.material.color.copy(col.red).multiplyScalar(.35); }
+function paint() { for (const c of ['old', 'new', 'red', 'pick', 'ink', 'panel', 'ground']) col[c] = css(c); Look.lacquer.color.copy(col.red); Look.studio(gl, scene, col.ground); grip.material.color.copy(col.ink); dotMat.color.copy(col.ink); placeBall(); dirty = true; }
+function placeBall() { if (lesson === 'fabric') return; const c = Knit.ballAt[lesson]; yBall.draw(Knit.ball(...c, 1.05), col.new, null, col.new); yBall.core.position.set(...c); yBall.core.scale.setScalar(.88); yBall.core.material.color.copy(col.new).multiplyScalar(.35); }
 
 /* ---------- camera ---------- */
 const VIEWS = { 'Your view': [-.12, .56], 'Straight on': [0, .08], 'From above': [0, 1.15], 'Behind': [Math.PI - .25, .45] }, SW = { Straight: [0, .05], Angled: [-.5, .3] };
@@ -148,7 +154,7 @@ function draw() {
   P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn); HK.put(craft === 'knit' ? P.hook : null); CH.put(craft === 'crochet' ? P.hook : null);
   const o = P.strands.find(s => s.kind === 'old'), n = P.strands.find(s => s.kind === 'new');
   yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick, Knit.rY, o.joins);
-  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.red, n.show || lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.red, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
+  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.new, n.show || lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.new, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
   Look.shade([yOld, yNew, yBall], [NL, NR], toEye.setFromMatrix4(eye.multiplyMatrices(cam.matrixWorldInverse, world.matrixWorld)));
   grip.visible = dots.visible = !finished; grip.position.set(...P.handle); grip.scale.setScalar(craft === 'crochet' ? .8 : 1); grip.quaternion.copy(cam.quaternion); if (left) { grip.quaternion.y *= -1; grip.quaternion.z *= -1; }
   const M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); const n0 = pathDots.length - 1, [la, lb] = leg(); for (let i = 0; i < 20; i++) { const q = la + (lb - la) * (i + 1) / 20; dots.setMatrixAt(i, n0 > 0 && q > u + .03 * (lb - la) ? M.makeTranslation(...pathDots[Math.min(n0, Math.round(q * n0 - 1e-3))]) : Z); } dots.instanceMatrix.needsUpdate = true;
@@ -160,7 +166,7 @@ function draw() {
   tag('go', bare && playing ? s[0] : (bare ? s[0] + ': ' : '') + (u < .02 ? (bare ? 'drag me' : 'Drag me') : (bare ? 'keep going' : 'Keep going')), idle || bare && playing ? P.handle : null, 'go', 0, hs[1] - 46 < head ? 42 : -40);
   gl.render(scene, cam);
 }
-const word = t => t.replace(/\{(R|L|r|l|cc)\}/g, (_, c) => c === 'cc' ? (left ? 'clockwise' : 'counterclockwise') : ((c === 'R' || c === 'r') !== left) ? 'right' : 'left');
+const word = t => t.replace(/\{(new|old)\}/gi, (_, c) => { const n = yarn[c.toLowerCase()]; return c[0] < 'a' ? n[0].toUpperCase() + n.slice(1) : n; }).replace(/\{(R|L|r|l|cc)\}/g, (_, c) => c === 'cc' ? (left ? 'clockwise' : 'counterclockwise') : ((c === 'R' || c === 'r') !== left) ? 'right' : 'left');
 
 /* ---------- lesson panel ---------- */
 const tabs = () => $('nav').innerHTML = Object.entries(LESSONS).filter(([id, l]) => craftOf(id) === craft && !l.under).map(([id, l]) => `<button id="go-${id}" data-l="${id}"${l.short ? ` aria-label="${l.name}"><span class="long">${l.name}</span><span class="short">${l.short}</span>` : `>${l.name}`}</button>`).join('');
@@ -168,9 +174,18 @@ const choose = (box, opts, get, set) => { opts.forEach(([t, v], i) => { const b 
 choose('speed', [['Slow', .5], ['Steady', 1], ['Fast', 2.2]], () => speed, v => { speed = v; store.set('speed', v); });
 choose('keep', [['One step', false], ['Whole row', true]], () => keep, v => { keep = v; store.set('keep', v); });
 choose('hand', [['Right-handed', false], ['Left-handed', true]], () => left, v => { if (left !== v) yaw = -yaw; left = v; store.set('left', v); panel(); dirty = true; });
+// one row of little balls for the yarn in hand, one for the work already made. Picking the other row's colour swaps the two, so they never match
+const BALL = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M5 11.5C11 7 20 6.5 26.5 9.5M3.5 17.5C10 11 21 10.5 28.5 14.5M5 23C8 16.5 12 13 17 11.5M10 27.5C11 20 15 14.5 21 12M16.5 29C16 22 19 16.5 25 13.5"/></svg>';
+$('yarn').querySelectorAll('.balls').forEach(b => { const w = b.dataset.w;
+  b.innerHTML = Object.keys(YARNS).map(n => `<button id="${w}-${n}" data-n="${n}" aria-label="${n[0].toUpperCase() + n.slice(1)}" style="color:light-dark(${YARNS[n]})">${BALL}</button>`).join('');
+  b.onclick = e => { const n = e.target.closest('button')?.dataset.n, other = w === 'new' ? 'old' : 'new'; if (!n || n === yarn[w]) return; if (n === yarn[other]) yarn[other] = yarn[w]; yarn[w] = n; store.set('yarn.' + craft, yarn); dye(); paint(); panel(); if (lesson === 'fabric') showGrid(); }; });
+function dye() { for (const w of ['new', 'old']) { document.documentElement.style.setProperty('--' + w, `light-dark(${YARNS[yarn[w]]})`); $('is-' + w).textContent = word(w === 'new' ? '{New}' : '{Old}'); for (const b of $('yarn').querySelectorAll(`[data-w=${w}] button`)) b.setAttribute('aria-pressed', b.dataset.n === yarn[w]); } }
+// it sits with the settings in a lesson and under the chart in Patterns, and only offers the yarns on screen
+function yarnRows() { const fab = lesson === 'fabric'; (fab ? $('rows') : $('speed')).before($('yarn')); $('yarn-new').hidden = fab; $('yarn-old').hidden = !fab && !Knit.pose(lesson, k, step, u).strands.some(s => s.kind === 'old');
+  $('name-old').textContent = fab ? 'Fabric' : craft === 'knit' ? 'Already knitted' : 'Last row'; }
 // knitting and crochet each have their own lessons, colours and trim, and remember where you were
 function dress() {
-  const C = CRAFTS[craft]; document.documentElement.dataset.craft = craft; document.title = $('title').textContent = C.title; $('hand').firstElementChild.textContent = C.hand; tabs();
+  const C = CRAFTS[craft]; document.documentElement.dataset.craft = craft; document.title = $('title').textContent = C.title; $('hand').firstElementChild.textContent = C.hand; yarn = yarnOf(craft); dye(); tabs();
   for (const b of $('craft').children) b.setAttribute('aria-pressed', b.dataset.c === craft);
   canvas.setAttribute('aria-label', `3D view of the ${craft === 'knit' ? 'needles' : 'hook'} and yarn. Left and right arrow keys move through the stitch, space plays it.`);
   paint(); fit(); document.querySelector('meta[name=theme-color]').content = '#' + col.ground.getHexString();
@@ -180,7 +195,7 @@ let viewMark, bare = false;
 $('menu').onclick = () => { bare = !bare; document.body.classList.toggle('bare', bare); $('menu').textContent = bare ? 'Show menu' : 'Hide menu'; $('menu').setAttribute('aria-expanded', !bare); fit(); };
 function views() { const set = lesson === 'fabric' ? SW : VIEWS; $('views').innerHTML = Object.keys(set).map((n, i) => `<button id="view${i}">${n}</button>`).join(''); Object.values(set).forEach((v, i) => $('view' + i).onclick = () => { goal = [left && lesson !== 'fabric' ? -v[0] : v[0], v[1]]; zoom = 1; if (calm) { [yaw, pitch] = goal; goal = null; } dirty = true; }); }
 function panel() {
-  const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === tabOf(lesson)); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; $('play2').hidden = fab; if (fab) return;
+  const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === tabOf(lesson)); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; $('play2').hidden = fab; yarnRows(); if (fab) return;
   const ways = WAYS[tabOf(lesson)]; $('ways').hidden = !ways; $('ways').innerHTML = ways ? ways.map(([t, l]) => `<button id="way-${l}" data-l="${l}" aria-pressed="${l === lesson}">${t}</button>`).join('') : '';
   $('intro').textContent = word(L.intro);
   $('steps').classList.toggle('five', L.steps.length > 4); $('steps').innerHTML = L.steps.map((s, i) => `<li ${i === step && !finished ? 'aria-current="step"' : ''}><button class="word" id="step${i}">${s[0]}<i></i></button></li>`).join('');

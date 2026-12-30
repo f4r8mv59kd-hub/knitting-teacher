@@ -12,8 +12,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bagel+Fat+One&display=swap">
 <style>
-:root{color-scheme:light dark;--ground:light-dark(#f3b72f,#2b1231);--ink:light-dark(#2f1034,#fbe9f0);--panel:light-dark(#2f1034,#43204b);--on:light-dark(#fff3da,#fdeef4);--soft:light-dark(#cdb2cf,#d3b7d6);--line:light-dark(#5a3560,#684070);--red:light-dark(#d4173f,#ff4f70);--hot:light-dark(#ff6d86,#ff7d95);--old:light-dark(#3a7fc0,#69abe4);--pick:light-dark(#fffdf6,#fffdf6);--steel:light-dark(#eef1f3,#dfe4ea);--deep:#2f1034}
-:root[data-craft=crochet]{--ground:light-dark(#8fd6c0,#0d2a2d);--ink:light-dark(#12363a,#e2f5ec);--panel:light-dark(#12363a,#194246);--on:#effaf4;--soft:light-dark(#a8d0c5,#acd3c8);--line:light-dark(#356468,#3d6e71);--red:light-dark(#f2762e,#ff8a45);--hot:#ffc22e;--old:light-dark(#7a5cc9,#9b80ea);--deep:#12363a}
+:root{color-scheme:light dark;--ground:light-dark(#f3b72f,#2b1231);--ink:light-dark(#2f1034,#fbe9f0);--panel:light-dark(#2f1034,#43204b);--on:light-dark(#fff3da,#fdeef4);--soft:light-dark(#cdb2cf,#d3b7d6);--line:light-dark(#5a3560,#684070);--red:light-dark(#d4173f,#ff4f70);--hot:light-dark(#ff6d86,#ff7d95);--pick:light-dark(#fffdf6,#fffdf6);--steel:light-dark(#eef1f3,#dfe4ea);--deep:#2f1034}
+:root[data-craft=crochet]{--ground:light-dark(#8fd6c0,#0d2a2d);--ink:light-dark(#12363a,#e2f5ec);--panel:light-dark(#12363a,#194246);--on:#effaf4;--soft:light-dark(#a8d0c5,#acd3c8);--line:light-dark(#356468,#3d6e71);--red:light-dark(#f2762e,#ff8a45);--hot:#ffc22e;--deep:#12363a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -60,9 +60,14 @@ li[aria-current] .word{font-size:46px;padding-bottom:16px;color:var(--on)}
 .set button{min-height:44px;padding:0 8px;color:var(--on)}
 .set button[aria-pressed=true]{font-weight:700;box-shadow:inset 0 -5px 0 -1px var(--hot)}
 #count{margin:0;font-weight:700}
+#yarn{display:grid;gap:8px}#yarn #yarn-h{font-size:22px}#yarn p{margin:0;color:var(--soft)}#yarn b{color:var(--on)}
+.balls{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:360px;margin:0 -4px}
+.balls button{height:44px;display:grid;place-items:center;border-radius:14px}
+.balls svg{width:32px;height:32px;fill:currentColor;border-radius:50%}.balls path{fill:none;stroke:#fff;stroke-opacity:.5;stroke-width:1.5;stroke-linecap:round}
+.balls button[aria-pressed=true] svg{box-shadow:0 0 0 3px var(--on)}
 details{border-top:2px solid var(--line);padding-top:10px}summary{min-height:34px;cursor:pointer;font-weight:700}details p{margin:4px 0 8px}
 #chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;max-width:340px}
-#chart button{aspect-ratio:1.18;border-radius:7px;background:#69abe4;position:relative}
+#chart button{aspect-ratio:1.18;border-radius:7px;background:var(--old);position:relative}
 #chart button[data-p]{background:#fdeef4}
 #chart button[data-p]::after{content:"";position:absolute;inset:44% 24%;border-radius:4px;background:#2f1034}
 #rows{margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
@@ -121,7 +126,7 @@ body.bare #play2{display:block}
  #say{margin:0;font-size:15px;line-height:1.35}#tip{margin:6px 0 0;font-size:14px;line-height:1.35}
  #lesson .row{position:sticky;bottom:0;flex-wrap:nowrap;padding:6px 0 8px;background:var(--panel);z-index:1}
  #lesson .btn{min-height:44px;padding:0 12px;white-space:nowrap}#lesson .btn.main{flex:1 1 auto}
- #more,#rows{padding-bottom:14px}
+ #more,#rows{padding-bottom:14px}.balls svg{width:28px;height:28px}
  #swatch h2{font-size:26px}
  #play2{right:8px;bottom:6px}
 }
@@ -130,7 +135,7 @@ body.bare #play2{display:block}
  #craft button[aria-pressed=true]{display:none}#craft button{color:var(--on)}
 }
 @media(orientation:landscape) and (max-height:520px) and (max-width:700px){
- nav button{padding:0 5px;font-size:14px}header{gap:0 4px}#craft{padding:0}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 9px}
+ nav button{padding:0 5px;font-size:14px}header{gap:0 4px}#craft{padding:0}#views button{padding:0 5px;font-size:13px}#lesson .btn{padding:0 9px}.balls{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 </style></head><body>
 <header><h1 id="title">Knitting teacher</h1><div id="craft" role="group" aria-label="Craft"><button data-c="knit" aria-pressed="true">Knit</button><button data-c="crochet" aria-pressed="false">Crochet</button></div><nav id="nav" aria-label="Lessons"></nav></header>
@@ -144,6 +149,10 @@ body.bare #play2{display:block}
   <div id="words" aria-live="polite"><p id="say"></p><p id="tip"></p></div>
   <div class="row"><button class="btn" id="back">Back</button><button class="btn main" id="play">Show me</button><button class="btn" id="next">Next</button></div>
   <p id="count"></p>
+  <section id="yarn" aria-labelledby="yarn-h"><h2 id="yarn-h">Yarn color</h2>
+   <div id="yarn-new"><p>Your yarn: <b id="is-new"></b></p><div class="balls" data-w="new" role="group" aria-label="Your yarn"></div></div>
+   <div id="yarn-old"><p><span id="name-old"></span>: <b id="is-old"></b></p><div class="balls" data-w="old" role="group" aria-labelledby="name-old"></div></div>
+  </section>
   <div class="set" id="speed"><span>Speed</span></div>
   <div class="set" id="keep"><span>Playing</span></div>
   <div class="set" id="hand"><span>I knit</span></div>
