@@ -269,6 +269,64 @@ function castOn(k, step, u) {
   return { L: null, Rn: n, strands: [{ P: S, kind: 'new', joins: [], loose: [a0 - 2, a1 + 2], mark: [a0 - 2, a1 + 2], fade: step === 2 ? seg(u, .5, 1) : step === 0 ? 1 - seg(u, 0, .08) : 0 }], handle: step === 1 ? add(cen, mul(U, r)) : G, fresh: { G }, at: { k } };
 }
 
+// Casting on by knitting: k loops already on the left needle, one more knitted out of the last and hung beside it.
+// SET is one finished loop, from the yarn behind the loop before it, out through that loop, across the front of it, round the
+// needle (under, up behind, over, down) and back the same way. Worked out by letting a row of them settle against the needle.
+const KO = (() => { const D = norm([-.6, .34, -.72]), H0 = [0, -.8, .3], T1 = add(H0, mul(D, 2.1)), T0 = [.75, .05, .6], D0 = norm([-.97, .17, -.17]), T3 = [1.5, .05, 1.1], D3 = norm([-.93, .3, -.2]), DB = norm([-.5, .8, -.1]), TB = [.42, .63, .38], far = [1.1, 0, 0], T4 = [1.75, -1.15, 1.0];
+  return { gap: .8, cs: .6, D, H0, phi: [285, 480], phi2: [330, 570],
+    keys: [
+      [[0, T0, D0], [.36, [.25, -.72, .92], D], [.55, H0, D], [1, T1, D]],
+      [[0, T1, D], [1, T1, D]],
+      [[0, T1, D], [.45, add(H0, mul(D, .1)), D], [.6, [.2, -.62, .82], norm([-.86, .34, -.35])], [1, T3, D3]],
+      [[0, T3, D3], [.32, add(TB, far), DB], [.62, TB, DB], [1, T4, DB]],
+      [[0, T4, DB], [.45, [1.9, -.7, 1.1], norm([-.8, .5, -.12])], [1, T0, D0]]],
+    G: [[[0, [1.7, -.75, -1.5]], [1, [1.7, -.75, -1.5]]],
+      [[0, [1.7, -.75, -1.5]], [.22, [-.7, -.9, -1.9]], [.42, [-2.5, -.25, -1.5]], [.62, [-2.0, 1.25, -.5]], [.8, [-.2, 1.35, -.3]], [1, [1.9, .2, -1.5]]],
+      [[0, [1.9, .2, -1.5]], [1, [1.9, -.1, -1.5]]],
+      [[0, [1.9, -.1, -1.5]], [1, [1.0, -.95, -1.1]]],
+      [[0, [1.0, -.95, -1.1]], [.8, [2.3, -.55, -1.5]], [1, [1.7, -.75, -1.5]]]],
+    SET: [[-1.143, -.448, -.343], [-.951, -.498, -.33], [-.83, -.511, -.192], [-.863, -.475, .019], [-1.033, -.365, .195], [-1.105, -.206, .373], [-.975, -.223, .552], [-.738, -.378, .528], [-.48, -.51, .34], [-.303, -.532, .057], [-.163, -.35, -.162], [-.066, -.084, -.272], [-.021, .175, -.225], [0, .285, .005], [.022, .165, .233], [.058, -.108, .304], [-.121, -.329, .384], [-.391, -.351, .486], [-.641, -.203, .527], [-.842, -.091, .483], [-.943, -.107, .313], [-.863, -.248, .141], [-.712, -.316, -.067], [-.535, -.374, -.248], [-.343, -.448, -.343]],
+    // the last loop, opened by the right needle. Places not listed stay as they are
+    OPEN: { 7: [-.64, -.6, .42], 8: [-.42, -.82, .2], 9: [-.33, -.42, .0], 10: [-.27, -.1, -.26], 11: [-.2, .14, -.25], 12: [-.1, .26, -.13], 13: [.02, .29, .02], 14: [.14, .22, .2], 15: [.28, 0, .3], 16: [.37, -.42, .22], 17: [.32, -.86, .1], 18: [.0, -1.18, .3], 19: [-.68, -.26, .62], 22: [-.73, -.3, -.12], 23: [-.63, -.74, -.1], 24: [-.38, -1.04, -.48] },
+    // the new loop, places 9 to 17: held open round both needles, then hanging loose on the left one
+    BOTH: [[.5, -.45, .72], [.95, -.42, .7], [1.15, -.4, .3], [1.02, -.2, -.25], [.85, .2, -.28], [.66, .37, 0], [.42, .2, .33], [.28, -.1, .48], [.12, -.35, .5]],
+    HUNG: [[.3, -.62, .6], [.6, -.64, .35], [.85, -.5, -.1], [.9, -.1, -.42], [.85, .28, -.28], [.8, .38, .05], [.7, .2, .4], [.55, -.15, .55], [.3, -.4, .6]],
+    far, inn: [0, -.92, .02], out: [0, -.7, .02],
+    tail: [[2.6, -1.6, -1.9], [3.4, -2.6, -2.1], [4.1, -3.1, -2.1]] }; })();
+function knitOn(k, step, u) {
+  const M = KO, g = M.gap, SUB = 5, C = [], joins = [], snug = step === 4 ? seg(u, .05, .72) : 0, slide = step === 4 ? g * seg(u, .4, .95) : 0, off = x => p => [p[0] + x - slide, p[1], p[2]];
+  const L = LREST, Rn = keyed(u, M.keys[step]), G = track(u, M.G[step], 1), wide = step === 0 ? seg(u, .1, .62) : 1 - snug;
+  // the slip knot, its tail, and the loop that comes out of it
+  const x0 = off(-(k - 1) * g); C.push(...[[.5, -2.0, .1], [.4, -1.55, .02], [.18, -1.0, .05]].map(x0));
+  for (let i = 0; i <= 14; i++) { const t = .35 + i / 14 * 5.4; C.push(x0([(Math.sin(t) + 1.6 * Math.sin(2 * t)) * .085, -.88 + (Math.cos(t) - 1.6 * Math.cos(2 * t)) * .085, -Math.sin(3 * t) * .11])); }
+  C.push(...[[-.3, -.72, .04], [-.2, -.4, -.14], [-.05, -.04, -.29], [0, .2, -.2], [0, .285, 0], [0, .2, .2], [.02, 0, .29], [.03, -.3, .27], [.03, -.62, .16], [.02, -.9, .2], [-.1, -1.08, 0], [-.3, -.8, -.26]].map(x0));
+  let last = 0; for (let c = 1; c < k; c++) { joins.push(C.length * SUB); last = C.length; const open = c === k - 1 ? wide : 0; C.push(...M.SET.map((p, i) => M.OPEN[i] && open ? mix(p, M.OPEN[i], open) : p).map(off(-(k - 1 - c) * g))); }
+  joins.push((C.length - 1) * SUB); const J = C.pop(), start = C.length, Q = [J];
+  const line = i => { const t = i / 25, p = mix(J, G, t); p[1] -= .5 * t * (1 - t); return p; };
+  if (step === 0) for (let i = 1; i <= 24; i++) Q[i] = line(i);
+  else {
+    const grow = step === 1 ? seg(u, .12, .95) : 1, hold = step === 1 ? seg(u, 0, .3) : 1, turn = step < 2 ? 0 : step === 2 ? seg(u, .25, .9) : 1;
+    const a = num(M.phi[0], M.phi2[0], turn), b = num(num(M.phi[0], M.phi[1], grow), M.phi2[1], turn), pass = step < 2 ? 0 : step > 2 || u > .5 ? 1 : 1 - ez((dot(sub(Rn.T, M.H0), M.D) - .3) / .7);
+    const reach = step === 3 ? seg(u, 0, .32) : +(step > 3), hung = step === 3 ? seg(u, .62, .95) : +(step > 3), shift = mul(M.far, step === 3 ? 1 - seg(u, .32, .62) : 0);
+    for (let i = 9; i <= 17; i++) { const q = around(Rn, M.cs - (i - 13) * .035, num(a, b, (i - 9) / 8), step === 1 ? .12 * (1 - grow) : 0); Q[i] = reach ? mix(q, mix(add(M.BOTH[i - 9], shift), M.HUNG[i - 9], hung), reach) : q; }
+    const leg = (A, B, n) => Array.from({ length: n }, (_, i) => { const t = (i + 1) / (n + 1), p = mix(A, B, t); p[1] -= .25 * t * (1 - t) * pass; p[2] += .5 * t * (1 - t) * pass; return p; });
+    leg(M.inn, Q[9], 5).forEach((p, i) => Q[4 + i] = mix(mix(J, Q[9], (4 + i) / 9), p, pass));
+    leg(Q[17], M.out, 3).forEach((p, i) => Q[18 + i] = mix(mix(Q[17], G, (i + 1) / 9), p, pass));
+    [[-.2, -1.08, -.42], [-.04, -1.02, -.22], M.inn].forEach((p, i) => Q[1 + i] = mix(mix(J, Q[9], (1 + i) / 9), p, pass));
+    [M.out, [.06, -.72, -.22]].forEach((p, i) => Q[21 + i] = mix(mix(Q[17], G, (4 + i) / 9), p, pass));
+    for (let i = 23; i <= 24; i++) Q[i] = mix(mix(Q[17], G, (i - 17) / 9), mix([.06, -.72, -.22], G, (i - 22) / 5), pass);
+    if (hold < 1) for (let i = 1; i <= 24; i++) Q[i] = mix(line(i), Q[i], hold);
+    if (step === 4) { const W = M.SET.map(off(g)); for (let i = 1; i <= 24; i++) Q[i] = mix(off(0)(Q[i]), W[i], snug); }
+  }
+  C.push(...Q); const end = Q[24], sag = step === 4 ? snug : 0;
+  C.push(...fine(end, [...(step === 0 ? [] : hang(end, G, sag)), G, mix(G, M.tail[0], .4), ...M.tail]));
+  const P = catmull(C, SUB), w = step === 4 ? 1 - snug : 1, parts = []; if (step || wide) parts.push({ P, a: (last + 7) * SUB, b: (last + 19) * SUB, w: .5 * Math.min(w, wide) });
+  if (step && w) parts.push({ P, a: (start + 1) * SUB, b: (start + 23) * SUB, w: .6 * w }); if (parts.length && w) settle(parts, [L, Rn], 12);
+  // white is the loop being knitted into, then the new one takes over
+  const next = step === 4 && u >= .5, from = next ? start : last;
+  return { L, Rn, strands: [{ P, kind: 'new', show: true, joins, loose: [start * SUB, (start + 24) * SUB], mark: [(from + 3) * SUB, (from + 21) * SUB], fade: step === 4 ? next ? 1 - seg(u, .5, 1) : seg(u, 0, .5) : 0 }], handle: step === 1 || step === 4 ? G : Rn.T, fresh: { G }, at: { k }, sub: SUB, start, last };
+}
+
 // A dropped stitch: the loose loop, three rungs of unravelled yarn above it, and a crochet hook to climb back up
 const FIX = (() => { const D = norm([-.2, .27, -.9]), U = norm(sub([0, 1, 0], mul(D, D[1])));
   return { D, U, k: 2, base: 1, rungs: 3, sink: .16, reach: .17, sag: .17, tip: [[0, [-.35, 0, 0]], [.36, [-.19, 0, 0]], [.92, [1.15, 0, 0]], [1, [1.15, 0, 0]]],
@@ -323,6 +381,6 @@ function ball(cx, cy, cz, r) {
   return catmull(C, 3);
 }
 
-const pose = (lesson, k, step, u) => lesson === 'knit' ? stitch(KNIT, k, step, u) : lesson === 'purl' ? stitch(PURL, k, step, u) : lesson === 'off' ? castOff(k, step, u) : lesson === 'fix' ? fix(step, u) : castOn(k, step, u);
-root.Knit = { tools: { add, sub, mul, dot, cross, len, norm, mix, num, clamp, ez, seg, rad, track, catmull, fine }, pose, swatch, ball, thick, axis, rY, rN, N, R, ROW, H, ballAt: { knit: [5.1, -3.1, -2.3], fix: [5.1, -3.1, -2.3], off: [5.1, -3.1, -2.3], purl: [4.7, -3.2, 1.7], on: [2.6, -3.2, 1.7] } };
+const pose = (lesson, k, step, u) => lesson === 'knit' ? stitch(KNIT, k, step, u) : lesson === 'purl' ? stitch(PURL, k, step, u) : lesson === 'off' ? castOff(k, step, u) : lesson === 'fix' ? fix(step, u) : lesson === 'knitted' ? knitOn(k, step, u) : castOn(k, step, u);
+root.Knit = { tools: { add, sub, mul, dot, cross, len, norm, mix, num, clamp, ez, seg, rad, track, catmull, fine }, pose, swatch, ball, thick, axis, rY, rN, N, R, ROW, H, ballAt: { knit: [5.1, -3.1, -2.3], fix: [5.1, -3.1, -2.3], off: [5.1, -3.1, -2.3], purl: [4.7, -3.2, 1.7], on: [2.6, -3.2, 1.7], knitted: [4.7, -3.0, -2.1] } };
 })(typeof window !== 'undefined' ? window : globalThis);

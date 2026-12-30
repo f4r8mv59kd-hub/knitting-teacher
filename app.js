@@ -12,6 +12,15 @@ const LESSONS = {
       ['Snug', 'Pull the ball end until the loop hugs the needle, then push it along beside the others.', 'Snug, not tight. You need to fit a second needle in here on the next row.', 'Yarn']],
     done: 'That’s a row of loops. Move the needle to your other hand and go to Knit.',
     more: ['How to make the slip knot', 'Your first loop is a slip knot. Lay the yarn in a ring with the ball end on top. Reach through the ring, pull a bit of the ball end up through it, and put that new loop on the needle. Pull both ends to tighten.'] },
+  knitted: { under: 'on', name: 'Knitted cast-on', start: 2, end: 6, intro: 'Knit each new loop out of the last one, using both needles. It’s slower than the thumb loop, but gives a sturdy edge. White is the loop you’re knitting into.', unit: 'loops on the {L} needle',
+    steps: [
+      ['In', 'Yarn at the back. Slide the {R} needle into the front of the white loop, from {l} to {r}, and under the {L} needle.', 'This is the start of a knit stitch. The needles make an X with the {R} one behind.', '{R} needle'],
+      ['Around', 'Take the yarn {cc} round the tip of the {R} needle: behind it, forward between the two needles, and off to the {r}.', 'Keep it lightly snug so the wrap stays put.', 'Yarn'],
+      ['Through', 'Draw the {R} needle back so its tip brings the red loop through to the front. Pull that loop long.', 'Leave the white loop on the {L} needle. That’s the one difference from a knit stitch.', '{R} needle'],
+      ['On', 'Turn the {R} needle to point up, so the loop gets a little twist. Slip the {L} tip up into it, behind the {R} needle, then take the {R} needle out.', 'Pulling the loop long first makes this easier.', '{R} needle'],
+      ['Snug', 'Pull the ball end until the new loop sits neatly beside the last one.', 'Snug, not tight. The next loop has to be knitted out of this one.', 'Yarn']],
+    done: 'That’s a row of loops, already on the {L} needle and ready to knit. Go to Knit.',
+    more: ['How to start', 'Make a slip knot, leaving a tail of about 15 cm (6 in), and put it on the {L} needle. Knit your first loop out of the slip knot, then each new one out of the loop before it. The slip knot counts as a loop.'] },
   knit: { name: 'Knit', start: 2, end: 7, intro: 'Blue is what you’ve already knitted. Red is the yarn you’re working with. White is the stitch you’re on.', unit: 'stitches on the {R} needle',
     steps: [
       ['In', 'Yarn at the back. Slide the {R} needle into the front of the white stitch, from {l} to {r}, and under the {L} needle.', 'The needles make an X with the {R} one behind. If it’s in front, you’re set up to purl.', '{R} needle'],
@@ -78,6 +87,8 @@ const LESSONS = {
     done: 'Row finished. Chain three, turn the work round, and go back the other way.',
     more: ['If a pattern is British', 'Double crochet is the US name. British patterns call this stitch treble, and use “double crochet” for the short one.'] }
 };
+// two ways to do the same job share one tab, with a switch in the panel
+const WAYS = { on: [['Thumb loop', 'on'], ['Knitted', 'knitted']] }, tabOf = l => LESSONS[l].under || l;
 const CRAFTS = { knit: { title: 'Knitting teacher', hand: 'I knit', first: 'knit' }, crochet: { title: 'Crochet teacher', hand: 'I crochet', first: 'chain' } }, craftOf = l => LESSONS[l].craft || 'knit';
 const PATS = {
   Stockinette: ['Knit one side, purl the other. Smooth in front, bumpy behind, and the edges curl.', () => 1],
@@ -120,8 +131,8 @@ let yaw = -.12, pitch = .56, zoom = 1, goal = null;
 const aim = new THREE.Vector3();
 // crochet: centre the hook and yarn in the space between the lesson names and the view names
 const lift = (top, tall, h) => { const a = Math.max(head, 50) / h, b = 1 - 50 / h, mid = (top - 1.2) / 2; return (mid - tall * (.5 - (a + b) / 2)) / .85; };
-function lens() { const w = stage.clientWidth, h = stage.clientHeight, ar = w / h, fab = lesson === 'fabric', on = lesson === 'on', mend = lesson === 'fix', cro = craft === 'crochet', tall = cro ? Crochet.STITCH[lesson].h : 0, wide = fab ? 9.8 : cro ? (ar > 1 ? 7 : 4.9) : mend ? 6.8 : ar > 1 ? 8.8 : 7.2, top = tall * .85 + 1.55, high = fab ? 7.6 : cro ? (top + 1.2) / (1 - (Math.max(head, 50) + 50) / h) : mend ? 6.1 : on ? 5.8 : 6, half = Math.tan(14 * Math.PI / 180), d = Math.max(high / 2 / half, wide / 2 / half / ar) * zoom, m = left && !fab ? -1 : 1;
-  aim.set(fab ? 0 : (cro ? tall ? -.1 : .15 : on ? .3 : mend ? .35 : .55) * m, fab ? (ar < 1.2 ? .5 : .1) : cro ? lift(top, d / zoom * half * 2, h) : (on ? -1.0 : mend ? -1.6 : -.95) + (ar < 1.2 ? .3 : 0), 0); const y = yaw; cam.aspect = ar; cam.position.set(aim.x + d * Math.sin(y) * Math.cos(pitch), aim.y + d * Math.sin(pitch), aim.z + d * Math.cos(y) * Math.cos(pitch)); cam.far = d + 30; cam.near = Math.max(.5, d - 14); cam.lookAt(aim); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+function lens() { const w = stage.clientWidth, h = stage.clientHeight, ar = w / h, fab = lesson === 'fabric', on = lesson === 'on', kon = lesson === 'knitted', mend = lesson === 'fix', cro = craft === 'crochet', tall = cro ? Crochet.STITCH[lesson].h : 0, wide = fab ? 9.8 : cro ? (ar > 1 ? 7 : 4.9) : mend ? 6.8 : ar > 1 ? 8.8 : 7.2, top = tall * .85 + 1.55, high = fab ? 7.6 : cro ? (top + 1.2) / (1 - (Math.max(head, 50) + 50) / h) : mend ? 6.1 : on || kon ? 5.8 : 6, half = Math.tan(14 * Math.PI / 180), d = Math.max(high / 2 / half, wide / 2 / half / ar) * zoom, m = left && !fab ? -1 : 1;
+  aim.set(fab ? 0 : (cro ? tall ? -.1 : .15 : on ? .3 : kon ? -.1 : mend ? .35 : .55) * m, fab ? (ar < 1.2 ? .5 : .1) : cro ? lift(top, d / zoom * half * 2, h) : (on ? -1.0 : kon ? -.75 : mend ? -1.6 : -.95) + (ar < 1.2 ? .3 : 0), 0); const y = yaw; cam.aspect = ar; cam.position.set(aim.x + d * Math.sin(y) * Math.cos(pitch), aim.y + d * Math.sin(pitch), aim.z + d * Math.cos(y) * Math.cos(pitch)); cam.far = d + 30; cam.near = Math.max(.5, d - 14); cam.lookAt(aim); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 const v3 = new THREE.Vector3(), scr = p => { v3.set(...p); world.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * stage.clientWidth, (1 - v3.y) / 2 * stage.clientHeight]; };
 
 /* ---------- a frame ---------- */
@@ -152,7 +163,7 @@ function draw() {
 const word = t => t.replace(/\{(R|L|r|l|cc)\}/g, (_, c) => c === 'cc' ? (left ? 'clockwise' : 'counterclockwise') : ((c === 'R' || c === 'r') !== left) ? 'right' : 'left');
 
 /* ---------- lesson panel ---------- */
-const tabs = () => $('nav').innerHTML = Object.entries(LESSONS).filter(([id]) => craftOf(id) === craft).map(([id, l]) => `<button id="go-${id}" data-l="${id}"${l.short ? ` aria-label="${l.name}"><span class="long">${l.name}</span><span class="short">${l.short}</span>` : `>${l.name}`}</button>`).join('');
+const tabs = () => $('nav').innerHTML = Object.entries(LESSONS).filter(([id, l]) => craftOf(id) === craft && !l.under).map(([id, l]) => `<button id="go-${id}" data-l="${id}"${l.short ? ` aria-label="${l.name}"><span class="long">${l.name}</span><span class="short">${l.short}</span>` : `>${l.name}`}</button>`).join('');
 const choose = (box, opts, get, set) => { opts.forEach(([t, v], i) => { const b = document.createElement('button'); b.id = box + i; b.textContent = t; b.onclick = () => { set(v); mark(); }; $(box).append(b); }); const mark = () => opts.forEach(([, v], i) => $(box + i).setAttribute('aria-pressed', get() === v)); mark(); return mark; };
 choose('speed', [['Slow', .5], ['Steady', 1], ['Fast', 2.2]], () => speed, v => { speed = v; store.set('speed', v); });
 choose('keep', [['One step', false], ['Whole row', true]], () => keep, v => { keep = v; store.set('keep', v); });
@@ -169,9 +180,10 @@ let viewMark, bare = false;
 $('menu').onclick = () => { bare = !bare; document.body.classList.toggle('bare', bare); $('menu').textContent = bare ? 'Show menu' : 'Hide menu'; $('menu').setAttribute('aria-expanded', !bare); fit(); };
 function views() { const set = lesson === 'fabric' ? SW : VIEWS; $('views').innerHTML = Object.keys(set).map((n, i) => `<button id="view${i}">${n}</button>`).join(''); Object.values(set).forEach((v, i) => $('view' + i).onclick = () => { goal = [left && lesson !== 'fabric' ? -v[0] : v[0], v[1]]; zoom = 1; if (calm) { [yaw, pitch] = goal; goal = null; } dirty = true; }); }
 function panel() {
-  const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === lesson); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; $('play2').hidden = fab; if (fab) return;
+  const L = LESSONS[lesson], fab = lesson === 'fabric'; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.l === tabOf(lesson)); $('lesson').hidden = fab; $('lesson').style.display = fab ? 'none' : 'contents'; $('swatch').hidden = !fab; $('play2').hidden = fab; if (fab) return;
+  const ways = WAYS[tabOf(lesson)]; $('ways').hidden = !ways; $('ways').innerHTML = ways ? ways.map(([t, l]) => `<button id="way-${l}" data-l="${l}" aria-pressed="${l === lesson}">${t}</button>`).join('') : '';
   $('intro').textContent = word(L.intro);
-  $('steps').innerHTML = L.steps.map((s, i) => `<li ${i === step && !finished ? 'aria-current="step"' : ''}><button class="word" id="step${i}">${s[0]}<i></i></button></li>`).join('');
+  $('steps').classList.toggle('five', L.steps.length > 4); $('steps').innerHTML = L.steps.map((s, i) => `<li ${i === step && !finished ? 'aria-current="step"' : ''}><button class="word" id="step${i}">${s[0]}<i></i></button></li>`).join('');
   L.steps.forEach((s, i) => $('step' + i).onclick = () => { finishReset(); step = i; u = 0; playing = false; enter(); });
   $('say').textContent = word(finished ? L.done : L.steps[step][1]); $('tip').textContent = finished ? '' : word(L.steps[step][2]);
   const c = (lesson === 'off' ? k - 1 : k) + (finished ? 1 : 0); $('count').textContent = L.tally ? L.tally(step, finished) : `${c} ${word(c === 1 ? L.unit.replace(/^(stitch|loop)(es|s)/, '$1') : L.unit)}`;
@@ -187,9 +199,10 @@ function forward() { const L = LESSONS[lesson]; u = 0; step++; if (step >= L.ste
 function backward() { if (finished) { finished = false; u = 0; } else if (u > .02) u = 0; else if (step) step--; else if (k > LESSONS[lesson].start) { k--; step = LESSONS[lesson].steps.length - 1; } playing = false; enter(); }
 const play = () => { if (finished) { finishReset(); step = 0; u = 0; playing = false; enter(); return; } playing = !playing; button(); dirty = true; };
 $('play').onclick = $('play2').onclick = play; $('next').onclick = () => { playing = false; forward(); }; $('back').onclick = backward;
-function open(l) { lesson = l; if (craftOf(l) !== craft) { craft = craftOf(l); dress(); } store.set('last.' + craft, l); yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
+function open(l) { lesson = l; if (craftOf(l) !== craft) { craft = craftOf(l); dress(); } store.set('last.' + craft, l); if (WAYS[tabOf(l)]) store.set('way.' + tabOf(l), l); yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
 const history_ = l => { location.hash = l; };
-$('nav').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (l) open(l); };
+$('nav').onclick = e => { const l = e.target.closest('button')?.dataset.l, way = WAYS[l] && store.get('way.' + l, l); if (l) open(WAYS[l]?.some(w => w[1] === way) ? way : l); };
+$('ways').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (l && l !== lesson) { open(l); $('way-' + l).focus({ preventScroll: true }); } };
 addEventListener('hashchange', hash);
 addEventListener('keydown', e => { if (lesson === 'fabric' || e.metaKey || e.ctrlKey || e.altKey) return; const onBtn = e.target.closest?.('button,summary'); if (e.key === 'ArrowRight' && !finished) { playing = false; forward(); } else if (e.key === 'ArrowLeft') backward(); else if (e.key === ' ' && !onBtn) play(); else return; e.preventDefault(); });
 
