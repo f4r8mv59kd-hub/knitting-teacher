@@ -88,7 +88,9 @@ const LESSONS = {
     more: ['If a pattern is British', 'Double crochet is the US name. British patterns call this stitch treble, and use “double crochet” for the short one.'] }
 };
 // two ways to do the same job share one tab, with a switch in the panel
-const WAYS = { on: [['Thumb loop', 'on'], ['Knitted', 'knitted']] }, tabOf = l => LESSONS[l].under || l;
+// the first is the usual one, until you pick another on the switch
+const WAYS = { on: [['Knitted', 'knitted'], ['Thumb loop', 'on']] }, tabOf = l => LESSONS[l].under || l;
+const usual = l => { const ways = WAYS[l]?.map(w => w[1]), mine = ways && store.get('pick.' + l, null); return !ways ? l : ways.includes(mine) ? mine : ways[0]; };
 const CRAFTS = { knit: { title: 'Knitting teacher', hand: 'I knit', first: 'knit' }, crochet: { title: 'Crochet teacher', hand: 'I crochet', first: 'chain' } }, craftOf = l => LESSONS[l].craft || 'knit';
 const PATS = {
   Stockinette: ['Knit one side, purl the other. Smooth in front, bumpy behind, and the edges curl.', () => 1],
@@ -105,7 +107,7 @@ const YARNS = { red: ['#d4173f', '#ff4f70'], pink: ['#d9489a', '#ff86c3'], orang
 const YARN0 = { knit: { new: 'red', old: 'blue' }, crochet: { new: 'orange', old: 'violet' } };
 
 /* ---------- state ---------- */
-let lesson = store.get('lesson', 'knit'); if (!LESSONS[lesson]) lesson = 'knit';
+let lesson = store.get('lesson', 'knit'); if (!LESSONS[lesson]) lesson = 'knit'; lesson = usual(lesson);
 let craft = craftOf(lesson), left = store.get('left', false), speed = store.get('speed', 1), keep = store.get('keep', false);
 let grid = store.get('grid', null); if (!Array.isArray(grid) || grid.length !== 8) grid = make(PATS['Rib 2×2'][1]);
 const yarnOf = c => { const y = store.get('yarn.' + c, null); return YARNS[y?.new] && YARNS[y?.old] && y.new !== y.old ? { new: y.new, old: y.old } : { ...YARN0[c] }; };
@@ -190,7 +192,7 @@ function dress() {
   canvas.setAttribute('aria-label', `3D view of the ${craft === 'knit' ? 'needles' : 'hook'} and yarn. Left and right arrow keys move through the stitch, space plays it.`);
   paint(); fit(); document.querySelector('meta[name=theme-color]').content = '#' + col.ground.getHexString();
 }
-$('craft').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c && c !== craft) open(store.get('last.' + c, CRAFTS[c].first)); };
+$('craft').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c && c !== craft) open(usual(store.get('last.' + c, CRAFTS[c].first))); };
 let viewMark, bare = false;
 $('menu').onclick = () => { bare = !bare; document.body.classList.toggle('bare', bare); $('menu').textContent = bare ? 'Show menu' : 'Hide menu'; $('menu').setAttribute('aria-expanded', !bare); fit(); };
 function views() { const set = lesson === 'fabric' ? SW : VIEWS; $('views').innerHTML = Object.keys(set).map((n, i) => `<button id="view${i}">${n}</button>`).join(''); Object.values(set).forEach((v, i) => $('view' + i).onclick = () => { goal = [left && lesson !== 'fabric' ? -v[0] : v[0], v[1]]; zoom = 1; if (calm) { [yaw, pitch] = goal; goal = null; } dirty = true; }); }
@@ -214,10 +216,10 @@ function forward() { const L = LESSONS[lesson]; u = 0; step++; if (step >= L.ste
 function backward() { if (finished) { finished = false; u = 0; } else if (u > .02) u = 0; else if (step) step--; else if (k > LESSONS[lesson].start) { k--; step = LESSONS[lesson].steps.length - 1; } playing = false; enter(); }
 const play = () => { if (finished) { finishReset(); step = 0; u = 0; playing = false; enter(); return; } playing = !playing; button(); dirty = true; };
 $('play').onclick = $('play2').onclick = play; $('next').onclick = () => { playing = false; forward(); }; $('back').onclick = backward;
-function open(l) { lesson = l; if (craftOf(l) !== craft) { craft = craftOf(l); dress(); } store.set('last.' + craft, l); if (WAYS[tabOf(l)]) store.set('way.' + tabOf(l), l); yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
+function open(l) { lesson = l; if (craftOf(l) !== craft) { craft = craftOf(l); dress(); } store.set('last.' + craft, l); yOld.forget(); yNew.forget(); store.set('lesson', l); step = 0; u = 0; finished = playing = false; k = LESSONS[l].start || 2; zoom = 1; goal = null; [yaw, pitch] = l === 'fabric' ? SW.Angled : VIEWS['Your view']; if (left && l !== 'fabric') yaw = -yaw; views(); if (l === 'fabric') { panel(); showGrid(); } else { placeBall(); enter(); } if (location.hash.slice(1) !== l) try { history_(l); } catch {} dirty = true; }
 const history_ = l => { location.hash = l; };
-$('nav').onclick = e => { const l = e.target.closest('button')?.dataset.l, way = WAYS[l] && store.get('way.' + l, l); if (l) open(WAYS[l]?.some(w => w[1] === way) ? way : l); };
-$('ways').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (l && l !== lesson) { open(l); $('way-' + l).focus({ preventScroll: true }); } };
+$('nav').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (l) open(usual(l)); };
+$('ways').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (l && l !== lesson) { store.set('pick.' + tabOf(l), l); open(l); $('way-' + l).focus({ preventScroll: true }); } };
 addEventListener('hashchange', hash);
 addEventListener('keydown', e => { if (lesson === 'fabric' || e.metaKey || e.ctrlKey || e.altKey) return; const onBtn = e.target.closest?.('button,summary'); if (e.key === 'ArrowRight' && !finished) { playing = false; forward(); } else if (e.key === 'ArrowLeft') backward(); else if (e.key === ' ' && !onBtn) play(); else return; e.preventDefault(); });
 
