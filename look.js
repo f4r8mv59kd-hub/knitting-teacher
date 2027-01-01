@@ -139,13 +139,14 @@ class Yarn {
       this.h.geometry.dispose(); const hg = this.h.geometry = new THREE.InstancedBufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setIndex(hi);
       hg.setAttribute('aRoot', new THREE.InstancedBufferAttribute(root_, 4)); hg.setAttribute('aCurl', new THREE.InstancedBufferAttribute(curl, 4)); this.level = level;
     }
-    this.n = n; this.m.geometry.setDrawRange(0, (n - 1) * this.per); this.h.geometry.instanceCount = Math.floor((n - 3) * this.each); this.u.uCount.value = n; this.forget();
+    this.n = n; this.m.geometry.setDrawRange(0, (n - 1) * this.per); this.h.geometry.instanceCount = Math.floor((n - 3) * this.each); this.u.uCount.value = n; this.forget(true);
   }
-  forget() { this.rest = null; this.held = {}; }
+  forget(grew) { this.rest = null; this.held = {}; if (!grew) this.S = null; } // a strand that only grew keeps its twist
   // P: places along the strand. mark: [from, to] of the stitch being worked, or a list of those, to show in markColor.
   // joins, loose: see assemble in geometry.js
-  draw(P, color, mark, markColor, r = rY, joins = [], loose = null) {
+  draw(P, color, mark, markColor, r = rY, joins = [], loose = null, flow = false) {
     const n = P.length / 3; this.size(n); this.P = P; this.still = false; const D = this.data; this.mat.color.copy(color); this.hairMat.color.copy(color); this.u.uPick.value.copy(markColor); this.u.uThick.value = r;
+    if (flow) return this.flow(P, mark, joins, loose);
     let nx = 0, ny = 0, nz = 1, dist = 0; const F = this.F && this.F.length >= n * 3 ? this.F : this.F = new Float32Array(n * 3), A = this.A && this.A.length >= n ? this.A : this.A = new Float32Array(n); let tx, ty, tz;
     for (let i = 0; i < n; i++) { const a = Math.max(i - 1, 0) * 3, b = Math.min(i + 1, n - 1) * 3; tx = P[b] - P[a]; ty = P[b + 1] - P[a + 1]; tz = P[b + 2] - P[a + 2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
       const d = nx * tx + ny * ty + nz * tz; nx -= d * tx; ny -= d * ty; nz -= d * tz; let m = Math.hypot(nx, ny, nz); if (m < 1e-4) { nx = ty; ny = -tx; nz = 0; m = Math.hypot(nx, ny) || 1; } nx /= m; ny /= m; nz /= m;
@@ -171,6 +172,24 @@ class Yarn {
       D[o] = P[j]; D[o + 1] = P[j + 1]; D[o + 2] = P[j + 2]; D[o + 3] = L[i];
       let x = F[j], y = F[j + 1], z = F[j + 2]; if (a) { const e = Math.max(i - 1, 0) * 3, f = Math.min(i + 1, last) * 3; let ux = P[f] - P[e], uy = P[f + 1] - P[e + 1], uz = P[f + 2] - P[e + 2]; const l = Math.hypot(ux, uy, uz) || 1; ux /= l; uy /= l; uz /= l; const c = Math.cos(a), s = Math.sin(a), bx = uy * z - uz * y, by = uz * x - ux * z, bz = ux * y - uy * x; x = x * c + bx * s; y = y * c + by * s; z = z * c + bz * s; }
       D[o + 4] = x; D[o + 5] = y; D[o + 6] = z; let lit = 0; for (const [from, to] of marks) lit = Math.max(lit, Math.min(1, Math.min(i - from, to - i) / 5)); D[o + 7] = lit; }
+    this.u.uRope.value.needsUpdate = true;
+  }
+  // For crochet, where the same ring is the same bit of yarn from one moment to the next. Each ring keeps the way it was
+  // facing and only leans as its strand bends, so nothing spins when a loop far away moves. What twist builds up spreads out along the strand
+  flow(P, mark, joins, loose) {
+    const n = P.length / 3, last = n - 1, D = this.data, S = this.S && this.S.room >= n ? this.S : this.S = { room: n + 6000, n: 0, N: new Float32Array((n + 6000) * 3), T: new Float32Array((n + 6000) * 3), B: new Float32Array((n + 6000) * 3), A: new Float32Array(n + 6000), at: new Map() }, { N, T, A, at } = S;
+    A[0] = 0; for (let i = 0; i < n; i++) { const a = Math.max(i - 1, 0) * 3, b = Math.min(i + 1, last) * 3, j = i * 3; let x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2]; const l = Math.hypot(x, y, z) || 1; T[j] = x / l; T[j + 1] = y / l; T[j + 2] = z / l; if (i) A[i] = A[i - 1] + Math.hypot(P[j] - P[j - 3], P[j + 1] - P[j - 2], P[j + 2] - P[j - 1]); }
+    // square to the strand again. A ring seen for the first time takes after the one before it
+    const square = (M, i, x, y, z) => { const j = i * 3, d = x * T[j] + y * T[j + 1] + z * T[j + 2]; x -= d * T[j]; y -= d * T[j + 1]; z -= d * T[j + 2]; const m = Math.hypot(x, y, z); if (m < .05) return false; M[j] = x / m; M[j + 1] = y / m; M[j + 2] = z / m; return true; };
+    for (let i = 0; i < n; i++) { const j = i * 3; if (i < S.n && square(N, i, N[j], N[j + 1], N[j + 2])) continue; if (i && square(N, i, N[j - 3], N[j - 2], N[j - 1])) continue; square(N, i, 0, 0, 1) || square(N, i, 0, 1, 0); }
+    S.n = n;
+    for (let round = 0; round < 2; round++) { const B = S.B; B.set(N.subarray(0, n * 3)); for (let i = 1; i < last; i++) { const j = i * 3; square(N, i, B[j] * 2 + B[j - 3] + B[j + 3], B[j + 1] * 2 + B[j - 2] + B[j + 4], B[j + 2] * 2 + B[j - 1] + B[j + 5]); } }
+    // how far along the yarn each ring is. A join between stitches stays at the same bit of yarn for good, and past the last one it is simply measured on, so new yarn slides in from the ball
+    const pins = joins.filter(j => j < n && (!loose || j <= loose[0])), marks = !mark ? [] : mark[0].length ? mark : [mark]; let q = -1;
+    for (const [i, j] of pins.entries()) if (!at.has(j)) at.set(j, i ? at.get(pins[i - 1]) + A[j] - A[pins[i - 1]] : A[j]);
+    for (let i = 0; i < n; i++) { while (q + 1 < pins.length && i >= pins[q + 1]) q++; const a = pins[Math.max(q, 0)] || 0, b = pins[q + 1], from = at.get(a) || 0, o = i * 12, j = i * 3;
+      D[o] = P[j]; D[o + 1] = P[j + 1]; D[o + 2] = P[j + 2]; D[o + 3] = q >= 0 && b !== undefined && A[b] > A[a] ? from + (at.get(b) - from) * (A[i] - A[a]) / (A[b] - A[a]) : from + A[i] - A[a]; D[o + 4] = N[j]; D[o + 5] = N[j + 1]; D[o + 6] = N[j + 2];
+      let lit = 0; for (const [from, to] of marks) lit = Math.max(lit, Math.min(1, Math.min(i - from, to - i) / 5)); D[o + 7] = lit; }
     this.u.uRope.value.needsUpdate = true;
   }
 }

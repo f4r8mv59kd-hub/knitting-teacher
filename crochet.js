@@ -11,7 +11,7 @@ const on = (h, s, deg, r = RING) => { const a = rad(deg); return add(sub(h.T, mu
 /* ---------- the yarn ----------
    Where the yarn is comes from yarn-motion.js. It was worked out ahead of time by letting solid yarn follow the hook
    (see sim/), so no strand passes through another. Each stitch is a run of places from one stitch to the next. */
-const SCALE = 250, bytes = s => { const raw = atob(s), b = new Uint8Array(raw.length); for (let i = 0; i < b.length; i++) b[i] = raw.charCodeAt(i); return b; };
+const SCALE = 800, bytes = s => { const raw = atob(s), b = new Uint8Array(raw.length); for (let i = 0; i < b.length; i++) b[i] = raw.charCodeAt(i); return b; };
 const STITCH = {}, wait = root.YARN_MOTION || {};
 for (const kind of ['chain', 'single', 'half', 'double']) STITCH[kind] = { h: { chain: 0, single: .64, half: 1.0, double: 1.42 }[kind] };
 for (const kind in wait) { const M = wait[kind], S = STITCH[kind], q = new Int16Array(bytes(M.rest).buffer); S.pts = []; for (let i = 0; i < q.length; i += 3) S.pts.push([q[i] / SCALE, q[i + 1] / SCALE, q[i + 2] / SCALE]); S.top = M.top; const o = new Int16Array(bytes(M.old).buffer); S.old = S.pts.map((_, i) => [o[i * 3] / SCALE, o[i * 3 + 1] / SCALE, o[i * 3 + 2] / SCALE]); }
@@ -95,8 +95,8 @@ function crochet(kind, k, step, u) {
   C.push(...at.slice(0, M.yarn)); for (const p of C) p[0] += shift;
   const g = add(hand, [shift, 0, 0]), loose = [from * SUB, C.length * SUB]; hook.T = add(hook.T, [shift, 0, 0]);
   C.push(...fine(C[C.length - 1], [g, [-2.6, h - .2, -1.7], [-3.3, h - 1.6, -2.1], [-3.8, h - 2.6, -2.3]]));
-  const strands = [{ P: catmull(C, SUB), kind: 'new', joins, loose, mark: flat ? [live * SUB, (live + N - top) * SUB] : null, show: flat }];
-  if (!flat) { const nudge = new Map(M.near.map((id, i) => [id, at[M.yarn + i]])), b = below(kind, k, shift, nudge); strands.push({ P: catmull(b.C, SUB), kind: 'old', joins: b.joins, mark: b.mark.map(m => m * SUB) }); }
+  const strands = [{ P: catmull(C, SUB), kind: 'new', joins, loose, mark: flat ? [live * SUB, (live + N - top) * SUB] : null, show: flat, flow: true }];
+  if (!flat) { const nudge = new Map(M.near.map((id, i) => [id, at[M.yarn + i]])), b = below(kind, k, shift, nudge); strands.push({ P: catmull(b.C, SUB), kind: 'old', joins: b.joins, mark: b.mark.map(m => m * SUB), flow: true }); }
   return { L: null, Rn: null, hook, strands, handle: what === 'lay' ? g : on(hook, .12, 90, 0), hand: g, loops: ride.length };
 }
 

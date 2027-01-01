@@ -1,5 +1,5 @@
 // writes ../yarn-motion.js from what march.cjs made: node pack.cjs chain.json single.json half.json double.json
-const fs=require('fs'),SCALE=250,seg=(u,a,b)=>{const t=Math.max(0,Math.min(1,(u-a)/(b-a)));return t*t*(3-2*t)},b64=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength).toString('base64'),out={},THIN=1;
+const fs=require('fs'),SCALE=800,seg=(u,a,b)=>{const t=Math.max(0,Math.min(1,(u-a)/(b-a)));return t*t*(3-2*t)},b64=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength).toString('base64'),out={},THIN=1;
 for(const f of process.argv.slice(2)){const M=JSON.parse(fs.readFileSync(f)),{N,W,fin,Y0}=M,near=[];
  // one run of moments through all steps. The last moment of a step is the first of the next
  const F=[],starts=[0];M.frames.forEach((fr,s)=>{for(let i=s?THIN:0;i<fr.length;i+=THIN)F.push({x:fr[i].x.map(p=>p.slice()),y:fr[i].y.map((p,j)=>p.map((v,k)=>v-Y0[j][k]))});starts.push(F.length-1)});

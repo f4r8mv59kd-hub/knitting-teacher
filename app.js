@@ -155,8 +155,8 @@ function draw() {
   if (fab) { for (const i in tags) tags[i].hidden = true; Look.shade([ySw], []); gl.render(scene, cam); return; }
   P = Knit.pose(lesson, k, step, u); NL.put(P.L); NR.put(P.Rn); HK.put(craft === 'knit' ? P.hook : null); CH.put(craft === 'crochet' ? P.hook : null);
   const o = P.strands.find(s => s.kind === 'old'), n = P.strands.find(s => s.kind === 'new');
-  yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick, Knit.rY, o.joins);
-  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.new, n.show || lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.new, n.fade) : col.pick, Knit.rY, n.joins, n.loose);
+  yOld.m.visible = !!o; if (o) yOld.draw(o.P, col.old, lesson === 'off' && step > 0 ? null : o.mark, col.pick, Knit.rY, o.joins, null, o.flow);
+  yBall.m.position.x = P.ballX || 0; yNew.draw(n.P, col.new, n.show || lesson === 'on' || lesson === 'off' && step > 0 ? n.mark : null, n.fade ? col.pick.clone().lerp(col.new, n.fade) : col.pick, Knit.rY, n.joins, n.loose, n.flow);
   Look.shade([yOld, yNew, yBall], [NL, NR, HK, CH], toEye.setFromMatrix4(eye.multiplyMatrices(cam.matrixWorldInverse, world.matrixWorld)));
   grip.visible = dots.visible = !finished; grip.position.set(...P.handle); grip.scale.setScalar(craft === 'crochet' ? .8 : 1); grip.quaternion.copy(cam.quaternion); if (left) { grip.quaternion.y *= -1; grip.quaternion.z *= -1; }
   const M = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); const n0 = pathDots.length - 1, [la, lb] = leg(); for (let i = 0; i < 20; i++) { const q = la + (lb - la) * (i + 1) / 20; dots.setMatrixAt(i, n0 > 0 && q > u + .03 * (lb - la) ? M.makeTranslation(...pathDots[Math.min(n0, Math.round(q * n0 - 1e-3))]) : Z); } dots.instanceMatrix.needsUpdate = true;
