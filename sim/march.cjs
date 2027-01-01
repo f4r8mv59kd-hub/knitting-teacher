@@ -15,7 +15,7 @@ const FINE=+(process.env.FINE||2);const frames=[];let G;
 function start(){const P=plan(kind,0,0);G=P.G;const r=P.rings[0],f=parts[last].from;for(let j=0;j<parts[last].n;j++){const i=j/S,w=Math.min(1,Math.max(0,Math.min(i/2,(8-i)/2)));const p=X[idx(-1,f+j)],q=r.at(i);for(let k=0;k<3;k++)p[k]+=(q[k]-p[k])*w}
  const A=X[idx(-1,N-1)],n=N+TAIL;for(let j=0;j<n;j++){const q=(j+1)/(n+1);X[idx(0,j)]=[0,1,2].map(k=>A[k]+(G[k]-A[k])*q);V[idx(0,j)]=[0,0,0]}}
 const GO=+(process.env.GO||.5),DEEP=+(process.env.DEEP||3),CON=+(process.env.CON||.4),TEN=+(process.env.TEN||.26);
-const C=.24,K=(x,y,z)=>(x+99)*40000+(y+99)*200+z+99;
+const SKIN=+(process.env.SKIN||.1);const C=.24,K=(x,y,z)=>(x+99)*40000+(y+99)*200+z+99;
 function iterate(P,c,damp){
  // targets
  const tg=new Array(WN).fill(null);
@@ -41,12 +41,15 @@ function iterate(P,c,damp){
   for(let k=0;k<3;k++){const l1=(A[k]+Bn[k])/2-p[k],l2=((A[k]+Bn[k])*4-A2[k]-B2[k])/6-p[k];dX[i][k]+=l2*.22+l1*(stretch(i)?TEN:ten);for(const [q,w] of pull)dX[i][k]+=(q[k]-p[k])*w}
  }
  for(let i=1;i<Y.length-1;i++){const p=Y[i],o=Y0[i];for(let k=0;k<3;k++){const e=(Y[i-1][k]-Y0[i-1][k]+Y[i+1][k]-Y0[i+1][k])/2-(p[k]-o[k]);dY[i][k]+=(o[k]-p[k])*YS+e*.3}}
- // the hook is solid
- const H=P.hook,out=(p,d,w)=>{const v=[p[0]-H.T[0],p[1]-H.T[1],p[2]-H.T[2]],s=-(v[0]*H.D[0]+v[1]*H.D[1]+v[2]*H.D[2]),cc=Math.max(s,.12);const e=[v[0]+H.D[0]*cc,v[1]+H.D[1]*cc,v[2]+H.D[2]*cc],l=Math.hypot(...e)||1e-6,need=Math.min(.15,.06+Math.max(s,.12)*.5)*1+.1*(c/D);if(l<need&&s>-.2)for(let k=0;k<3;k++)d[k]+=e[k]*(need-l)/l*w};
- const notch=P.rings.find(r=>r.active),np=notch&&parts[notch.i];
- for(let i=N;i<WN;i++){if(np&&notch.w>.5){const j=(i-3*N-np.from)/S;if(j>=1.5&&j<=6.5)continue}out(X[i],dX[i],.5)}Y.forEach((p,i)=>out(p,dY[i],.4));
  for(let i=N;i<WN;i++){let g=0;for(let k=0;k<3;k++){V[i][k]=V[i][k]*(free_[i]?.93:damp)+dX[i][k]*GO}g=Math.hypot(...V[i]);const s=g>.03?.03/g:1;for(let k=0;k<3;k++){V[i][k]*=s;X[i][k]+=V[i][k]}}
  for(let i=0;i<Y.length;i++){const g=Math.hypot(...dY[i]),s=g>.03?.03/g:1;for(let k=0;k<3;k++)Y[i][k]+=dY[i][k]*s}
+ // the hook is solid, and nothing outranks it: whatever the yarn wants, it ends up outside the wood. Only the loop being pulled may lie in the notch
+ const H=P.hook,act=P.rings.find(r=>r.active),ap=act&&parts[act.i],f0=ap?idx(0,ap.from)+1.5*S:0,f1=ap?idx(0,ap.from)+6.5*S:-1,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+ const solid=(A,i,lo,Vv,hold)=>{const p=A[i],q=A[i+1];for(const e of q&&Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])<1.5?[0,.5]:[0]){const w=e?[0,1,2].map(k=>(p[k]+q[k])/2):p,v=[w[0]-H.T[0],w[1]-H.T[1],w[2]-H.T[2]],s=-(v[0]*H.D[0]+v[1]*H.D[1]+v[2]*H.D[2]);if(s<-.25||s>9)continue;
+   const cc=Math.max(s,.13),o=[v[0]+H.D[0]*cc,v[1]+H.D[1]*cc,v[2]+H.D[2]*cc],l=Math.hypot(...o)||1e-6,need=(s<.5?.138:.138+.012*Math.min(1,(s-.5)/.35))+SKIN;if(l>=need)continue;
+   let mv;const y=o[0]*H.U[0]+o[1]*H.U[1]+o[2]*H.U[2];if(hold&&s>.2&&s<.8&&y>0){const floor=-.03+.23*(1-sm((s-.222)/.062))+.23*sm((s-.405)/.4)+.1;if(y>=floor)continue;const up=Math.min(floor-y,need-l);mv=H.U.map(u=>u*up)}else mv=o.map(x=>x*(need-l)/l);
+   for(const t of e?[p,q]:[p])for(let k=0;k<3;k++)t[k]+=mv[k];if(Vv&&!e){const n=o.map(x=>x/l),g=Vv[i][0]*n[0]+Vv[i][1]*n[1]+Vv[i][2]*n[2];if(g<0)for(let k=0;k<3;k++)Vv[i][k]-=g*n[k]}}};
+ for(let pass=0;pass<2;pass++){for(let i=N;i<WN;i++)solid(X,i,N,V,i>=f0&&i<=f1);for(let i=0;i<Y.length;i++)solid(Y,i,0,null,false)}
  function stretch(i){for(const r of P.rings){const s=r.i<0?-1:0,p=parts[r.i<0?last:r.i],j=(i-idx(s,p.from))/S;if(j>=.6&&j<=7.4&&r.drop<.5)return true}return false}
 }
 start();{const P=plan(kind,0,0);for(let r=0;r<400;r++)iterate(P,Math.min(1,.3+r/300)*D,.5)}

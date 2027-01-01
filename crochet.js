@@ -58,8 +58,8 @@ const MOVES = {
   double: [[['lay', 1, 'keep'], ['in']], [['lay', 3], ['draw', 3]], [['lay', 5], ['draw', 5, 2]], [['lay', 7], ['draw', 7, 2]]]
 };
 const SLOT = .74, GAP = .25; // where the newest loop rides on the hook, and the room each one takes
-const D0 = norm([-.93, .16, -.33]), DI = norm([-.42, .3, -.86]), FACE = -20; // resting, going in, and how far the notch is turned down
-const REST = h => [-.06, h + .60, -.12], WORK = h => [-.30, h + .52, .02], IN = [-.42, .13, -.88];
+const D0 = norm([-.93, .16, -.33]), DI = norm([-.38, .09, -.92]), FACE = -20; // resting, going in, and how far the notch is turned down
+const REST = h => [-.06, h + .60, -.12], WORK = h => [-.30, h + .52, .02], IN = [-.38, .05, -.88];
 const facing = (T, D, turn = FACE) => { const h = hookAt(T, D, [0, 0, 1]), a = rad(turn); return Object.assign(h, { U: add(mul(h.up, Math.sin(a)), mul(h.out, Math.cos(a))), turn }); };
 
 // where the hook and the hand are. The simulation in sim/ follows this too
@@ -72,8 +72,8 @@ function path(kind, step, u) {
   // the hook
   let T = now === 0 ? REST(h) : R, D = D0; const home = add(REST(h), [-W, 0, 0]);
   if (inside || what === 'in') { T = IN; D = DI; }
-  if (what === 'in') { T = track(t, [[0, REST(h)], [.42, [.12, -.27, .36]], [1, IN]], 1); D = norm(mix(D0, DI, seg(t, 0, .42))); }
-  if (what === 'draw' && inside) { T = track(t, [[0, IN], [.5, sub(IN, mul(DI, 1.42))], [1, WORK(h)]], 1); D = norm(mix(DI, D0, seg(t, .45, 1))); }
+  if (what === 'in') { T = track(t, [[0, REST(h)], [.42, sub(IN, mul(DI, 1.55))], [1, IN]], 1); D = norm(mix(D0, DI, seg(t, 0, .42))); }
+  if (what === 'draw' && inside) { T = track(t, [[0, IN], [.5, sub(IN, mul(DI, 1.55))], [1, WORK(h)]], 1); D = norm(mix(DI, D0, seg(t, .45, 1))); }
   else if (what === 'draw') { const fwd = seg(t, .55, 1), out = sub(R, mul(D0, (SLOT + GAP * (off - 1) + .42) * seg(t, .04, .55))); T = fwd ? mix(out, end ? home : WORK(h), fwd) : out; }
   // the hand holding the yarn: behind and to the left, over the hook, then back behind for the next move
   const G0 = add(REST(h), [-1.15, .25, -1.05]), GI = [-1.35, .85, -1.05], start = inside ? GI : G0, laid = inside ? [-1.25, -.42, -.95] : add(R, [-1.0, -.42, .62]);
